@@ -17,7 +17,8 @@ connection from the gateway each have their own endpoint and credentials.
 
 Use a supported Debian/Ubuntu server and retain administrative SSH access during
 setup. The installer checks the platform, existing network configuration and port
-ownership. Run its preflight first, then install from the same release source.
+ownership. Run the following commands in a root shell, starting with preflight,
+then install from the same release source.
 
 ```sh
 curl -fsSL https://github.com/ArghTeam/razdacha/releases/latest/download/install.sh | sh -s -- --dry-run

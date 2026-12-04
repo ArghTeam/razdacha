@@ -80,16 +80,17 @@ then compare its fingerprint with the trusted value obtained above before
 installing it.
 
 ```sh
-ssh-keyscan -t ed25519 gateway.example.net > /tmp/vless-relay-known-hosts
-ssh-keygen -lf /tmp/vless-relay-known-hosts
+relay_known_hosts=$(mktemp)
+ssh-keyscan -t ed25519 gateway.example.net > "$relay_known_hosts"
+ssh-keygen -lf "$relay_known_hosts"
 ```
 
-After the fingerprints match, install the file.
+After the fingerprints match, install the file from the same shell.
 
 ```sh
 sudo install -o vless-relay -g vless-relay -m 600 \
-  /tmp/vless-relay-known-hosts /var/lib/vless-relay/.ssh/known_hosts
-rm /tmp/vless-relay-known-hosts
+  "$relay_known_hosts" /var/lib/vless-relay/.ssh/known_hosts
+rm "$relay_known_hosts"
 ```
 
 For a nonstandard SSH port, use `ssh-keyscan -p PORT` and the same port in the SSH
@@ -191,6 +192,7 @@ sudo -u vless-relay /usr/bin/ssh -F /dev/null -nNT \
   -o IdentitiesOnly=yes \
   -o StrictHostKeyChecking=yes \
   -o UserKnownHostsFile=/var/lib/vless-relay/.ssh/known_hosts \
+  -o GlobalKnownHostsFile=/dev/null \
   -o ExitOnForwardFailure=yes \
   -o ServerAliveInterval=15 \
   -o ServerAliveCountMax=3 \
@@ -225,7 +227,7 @@ StartLimitIntervalSec=0
 Type=simple
 User=vless-relay
 Group=vless-relay
-ExecStart=/usr/bin/ssh -F /dev/null -nNT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/var/lib/vless-relay/.ssh/known_hosts -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=10 -i /var/lib/vless-relay/.ssh/id_ed25519 -R 127.0.0.1:18443:127.0.0.1:8443 -R 127.0.0.1:12443:127.0.0.1:2443 vless-reverse@gateway.example.net
+ExecStart=/usr/bin/ssh -F /dev/null -nNT -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/var/lib/vless-relay/.ssh/known_hosts -o GlobalKnownHostsFile=/dev/null -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -o ServerAliveCountMax=3 -o ConnectTimeout=10 -i /var/lib/vless-relay/.ssh/id_ed25519 -R 127.0.0.1:18443:127.0.0.1:8443 -R 127.0.0.1:12443:127.0.0.1:2443 vless-reverse@gateway.example.net
 Restart=always
 RestartSec=5
 NoNewPrivileges=yes
@@ -263,7 +265,9 @@ profiles. Change only the VLESS URI's connection host and port.
 
 Preserve the client UUID and all query parameters, including `security=reality`,
 `pbk`, `sid`, `sni`, `fp`, `flow`, transport and packet encoding. Keep the exit's
-TLS server name even though the TCP connection now uses loopback. The REALITY
+TLS server name even though the TCP connection now uses loopback. If the original
+URI omitted `sni` and used its dial hostname as the TLS name, explicitly set `sni`
+to that original TLS name before replacing the dial hostname. The REALITY
 handshake passes through SSH to the same exit proxy.
 
 Name the temporary profiles `Reverse VLESS Direct Test` and
