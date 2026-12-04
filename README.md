@@ -83,6 +83,8 @@ Networking integration checks need a suitable Linux environment. Local linting r
 | [Notifications](docs/09-notifications.md) | Telegram setup |
 | [Router clients](docs/10-router-client.md) | WireGuard router configuration |
 | [Staging validation](docs/11-staging-validation.md) | Ordered security checks, privacy and rollback |
+| [VLESS exit setup](docs/13-vless-exits.md) | Direct/WARP exits, shared rules and VLESS client setup |
+| [Reverse VLESS transport](docs/14-reverse-vless.md) | Reach an exit through a restricted persistent SSH relay |
 | [Decisions](docs/decisions/README.md) | Architectural decisions and rationale |
 | [Maintained context](context/index.md) | Layer invariants and work history |
 | [Podkop analysis](docs/research/podkop-analysis.md) | Architectural source material |
