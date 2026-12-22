@@ -11,6 +11,7 @@ import {
 } from './shell.js';
 import { $, $$, compareVersions, versionLabel } from './util.js';
 
+import * as proxiesScreen from './screens/proxies.js';
 import * as peersScreen from './screens/peers.js';
 import * as tunnelsScreen from './screens/tunnels.js';
 import * as rulesScreen from './screens/rules.js';
@@ -20,17 +21,19 @@ import * as settingsScreen from './screens/settings.js';
 const SCREENS = {
   peers: peersScreen,
   tunnels: tunnelsScreen,
+  proxies: proxiesScreen,
   rules: rulesScreen,
   diag: diagScreen,
 };
 
-const ORDER = ['peers', 'tunnels', 'rules', 'diag'];
+const ORDER = ['peers', 'tunnels', 'proxies', 'rules', 'diag'];
 
 /* Реестр действий. Каждый экран объявляет свои — делегирование одно на документ. */
 const ACTIONS = Object.assign(
   {},
   peersScreen.actions,
   tunnelsScreen.actions,
+  proxiesScreen.actions,
   rulesScreen.actions,
   diagScreen.actions,
   settingsScreen.actions,

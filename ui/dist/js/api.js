@@ -422,3 +422,12 @@ export const clientEvidence = {
   observe: (body, signal) => post('/api/clients/observe', body, { signal }),
   checkExit: (body, signal) => post('/api/clients/check-exit', body, { signal }),
 };
+
+const proxyPath = id => '/api/proxies/' + encodeURIComponent(id);
+export const proxies = {
+  list: () => get('/api/proxies'),
+  save: (id, body) => id ? put(proxyPath(id), body) : post('/api/proxies', body),
+  remove: id => del(proxyPath(id)),
+  credentials: id => get(proxyPath(id) + '/credentials'),
+  check: id => post(proxyPath(id) + '/check'),
+};

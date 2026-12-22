@@ -13,6 +13,9 @@ func (s *Store) Snapshot(ctx context.Context) (Snapshot, error) {
 	var snap Snapshot
 	err := s.tx(ctx, func(tx *sql.Tx) error {
 		var err error
+		if snap.Proxies, err = proxies(ctx, tx); err != nil {
+			return err
+		}
 		if snap.Settings, err = settings(ctx, tx); err != nil {
 			return err
 		}

@@ -31,6 +31,9 @@ func (s *Server) routes() http.Handler {
 	s.protect(mux, "POST /api/logout", s.handleLogout)
 	s.protect(mux, "GET /api/session", s.handleSession)
 
+	for _, pattern := range []string{"GET /api/proxies", "POST /api/proxies", "PUT /api/proxies/{id}", "DELETE /api/proxies/{id}", "GET /api/proxies/{id}/credentials", "POST /api/proxies/{id}/check"} {
+		s.protect(mux, pattern, s.handleProxies)
+	}
 	s.protect(mux, "GET /api/peers", s.handleListPeers)
 	s.protect(mux, "POST /api/peers", s.handleCreatePeer)
 	s.protect(mux, "PATCH /api/peers/{id}", s.handleUpdatePeer)

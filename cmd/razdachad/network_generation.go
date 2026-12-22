@@ -12,6 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"time"
 
 	"go4.org/netipx"
@@ -151,6 +152,11 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 		}
 		a.Reality = live
 	}
+	if !recovery && (!n.initialized || !n.uncertain) {
+		if err := checkProxyPorts(ctx, g.base, snap); err != nil {
+			return singbox.ApplyResult{}, fmt.Errorf("%w: %w", singbox.ErrGenerateFailed, err)
+		}
+	}
 	publicUncertain := g.store != nil && g.publicGuarded()
 	var prepared *singbox.Prepared
 	if n.uncertain || publicUncertain {
@@ -224,7 +230,11 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 			}
 		}
 	}
-	if err := writeGeneration(n.path, networkGeneration{Version: 5, Policy: snap, Lists: selected}); err != nil {
+	version := 5
+	if len(snap.Proxies) > 0 {
+		version = 6
+	}
+	if err := writeGeneration(n.path, networkGeneration{Version: version, Policy: snap, Lists: selected}); err != nil {
 		return res, fmt.Errorf("clients remain guarded: %w", err)
 	}
 	seedPath := n.bootstrapPath
@@ -410,4 +420,63 @@ func generationTransportSubnets(snap store.Snapshot, contents map[string]lists.L
 		out = append(out, contents[src.URL].TransportSubnets...)
 	}
 	return out
+}
+
+func proxyDependencies(snap store.Snapshot, p store.Proxy) []byte {
+	var target *store.Tunnel
+	for i := range snap.Tunnels {
+		if snap.Tunnels[i].ID == p.TunnelID {
+			target = &snap.Tunnels[i]
+			break
+		}
+	}
+	clients := map[string]string{}
+	for _, c := range snap.Peers {
+		if slices.Contains(p.PeerIDs, c.ID) && c.Enabled && !c.WireGuardDisabled {
+			clients[c.ID] = c.Address
+		}
+	}
+	data, _ := json.Marshal([]any{snap.Settings.WGServerAddress, target, clients})
+	return data
+}
+
+// WithAppliedProxy keeps the listener stable across a bounded authenticated probe.
+func (g *applyGate) WithAppliedProxy(snap store.Snapshot, p store.Proxy, probe func()) bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if !g.network.initialized || g.network.uncertain || !bytes.Equal(proxyDependencies(snap, p), proxyDependencies(g.base, p)) || (g.store != nil && g.publicGuarded()) {
+		return false
+	}
+	for _, active := range g.base.Proxies {
+		if reflect.DeepEqual(active, p) {
+			if probe != nil {
+				probe()
+			}
+			return true
+		}
+	}
+	return false
+}
+
+func checkProxyPorts(ctx context.Context, base, next store.Snapshot) error {
+	sameHost := base.Settings.WGServerAddress == next.Settings.WGServerAddress
+	held := map[int]bool{}
+	for _, p := range base.Proxies {
+		if sameHost && p.Enabled {
+			held[p.Port] = true
+		}
+	}
+	for _, p := range next.Proxies {
+		if !p.Enabled || held[p.Port] {
+			continue
+		}
+		l, err := (&net.ListenConfig{}).Listen(ctx, "tcp4", net.JoinHostPort(next.Settings.WGServerAddress, fmt.Sprint(p.Port)))
+		if err != nil {
+			return fmt.Errorf("proxy port %d is unavailable: %w", p.Port, err)
+		}
+		if err := l.Close(); err != nil {
+			return fmt.Errorf("release proxy port: %w", err)
+		}
+	}
+	return nil
 }

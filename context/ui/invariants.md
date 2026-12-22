@@ -115,7 +115,7 @@ observations explicit in the [completed specification](../../tasks/done/216-clea
   The Tunnel editor keeps header/footer outside its body scroller and reveals focused
   name/configuration fields within the body. Its existing input, focus-trap and secret
   lifetime contracts remain unchanged.
-- Header navigation retains exactly four screens. English labels and precise version
+- Header navigation contains five screens including Proxies. English labels and precise version
   readouts wrap without overlap or ellipsis at narrow widths/enlarged text. The global
   Apply bar reserves its measured height for content and notifications; global pending
   does not identify any individual client's active route.
@@ -377,3 +377,7 @@ existing session/interaction guards. ADR 0031 defines backend scope and freshnes
 - Synthetic actual-module Chromium fixtures exercise the real row-menu action, clocks,
   source counters/epochs, escaping and lifecycle races. They establish browser behavior
   only, not daemon networking, installed client connectivity or live acceptance.
+
+## Browser proxies (#370)
+
+Proxies uses the global Apply bar after Save. Show saved settings, pending or disabled state and open-flow observations separately. Only an explicit Copy URL action requests credentials. Passwords stay out of list and edit responses. The exit probe reports gateway observations. See [browser proxies](../../docs/browser-proxies.md).

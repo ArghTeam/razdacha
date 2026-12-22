@@ -37,29 +37,9 @@ func peerEgress(snap store.Snapshot, dns *option.DNSOptions, tunnels map[string]
 		}
 		tag := "peer-dns-" + id
 		if !seen[id] {
-			server, err := upstreamServer(snap.Settings)
-			if err != nil {
+			if err := addExitDNS(snap, dns, tag, id); err != nil {
 				return nil, err
 			}
-			var remote *option.RemoteDNSServerOptions
-			switch opts := server.Options.(type) {
-			case *option.RemoteDNSServerOptions:
-				remote = opts
-			case *option.RemoteTLSDNSServerOptions:
-				remote = &opts.RemoteDNSServerOptions
-			case *option.RemoteHTTPSDNSServerOptions:
-				remote = &opts.RemoteDNSServerOptions
-			default:
-				return nil, fmt.Errorf("unsupported peer DNS transport")
-			}
-			remote.Detour = TunnelTag(id)
-			if remote.DomainResolver != nil {
-				bootstrapTag := tag + "-bootstrap"
-				remote.DomainResolver = &option.DomainResolveOptions{Server: bootstrapTag, Strategy: option.DomainStrategy(C.DomainStrategyIPv4Only)}
-				dns.Servers = append(dns.Servers, option.DNSServerOptions{Type: C.DNSTypeUDP, Tag: bootstrapTag, Options: &option.RemoteDNSServerOptions{LocalDNSServerOptions: option.LocalDNSServerOptions{DialerOptions: option.DialerOptions{Detour: TunnelTag(id)}}, DNSServerAddressOptions: option.DNSServerAddressOptions{Server: bootstrapAddr}}})
-			}
-			server.Tag = tag
-			dns.Servers = append(dns.Servers, server)
 			seen[id] = true
 		}
 		dns.Rules = append(dns.Rules, option.DNSRule{Type: C.RuleTypeDefault, DefaultOptions: option.DefaultDNSRule{RawDefaultDNSRule: dnsRaw, DNSRuleAction: option.DNSRuleAction{Action: C.RuleActionTypeRoute, RouteOptions: option.DNSRouteActionOptions{Server: tag, Strategy: option.DomainStrategy(C.DomainStrategyIPv4Only)}}}})
@@ -71,4 +51,31 @@ func peerEgress(snap store.Snapshot, dns *option.DNSOptions, tunnels map[string]
 		)
 	}
 	return routes, nil
+}
+
+func addExitDNS(snap store.Snapshot, dns *option.DNSOptions, tag, id string) error {
+	server, err := upstreamServer(snap.Settings)
+	if err != nil {
+		return err
+	}
+	var remote *option.RemoteDNSServerOptions
+	switch opts := server.Options.(type) {
+	case *option.RemoteDNSServerOptions:
+		remote = opts
+	case *option.RemoteTLSDNSServerOptions:
+		remote = &opts.RemoteDNSServerOptions
+	case *option.RemoteHTTPSDNSServerOptions:
+		remote = &opts.RemoteDNSServerOptions
+	default:
+		return fmt.Errorf("unsupported peer DNS transport")
+	}
+	remote.Detour = TunnelTag(id)
+	if remote.DomainResolver != nil {
+		bootstrapTag := tag + "-bootstrap"
+		remote.DomainResolver = &option.DomainResolveOptions{Server: bootstrapTag, Strategy: option.DomainStrategy(C.DomainStrategyIPv4Only)}
+		dns.Servers = append(dns.Servers, option.DNSServerOptions{Type: C.DNSTypeUDP, Tag: bootstrapTag, Options: &option.RemoteDNSServerOptions{LocalDNSServerOptions: option.LocalDNSServerOptions{DialerOptions: option.DialerOptions{Detour: TunnelTag(id)}}, DNSServerAddressOptions: option.DNSServerAddressOptions{Server: bootstrapAddr}}})
+	}
+	server.Tag = tag
+	dns.Servers = append(dns.Servers, server)
+	return nil
 }

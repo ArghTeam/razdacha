@@ -227,3 +227,14 @@ func TestRealityConnectionsFreshEmptyReplacesPreviousSnapshot(t *testing.T) {
 		t.Fatal("fresh empty snapshot did not replace previous flows")
 	}
 }
+
+func TestProxyConnectionsByInbound(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"connections":[{"id":"a","metadata":{"type":"http/proxy-first"},"upload":3,"download":7},{"id":"b","metadata":{"type":"socks/proxy-second"},"upload":2},{"id":"c","metadata":{"type":"tproxy/tproxy-in"}}]}`))
+	}))
+	defer srv.Close()
+	counts, err := New(Options{Addr: srv.URL}).ProxyConnections(context.Background())
+	if err != nil || len(counts) != 2 || counts["first"].OpenFlows != 1 || *counts["first"].OpenDownloadBytes != 7 || *counts["second"].OpenUploadBytes != 2 || counts["second"].OpenDownloadBytes != nil {
+		t.Fatal("incorrect proxy observation", err)
+	}
+}

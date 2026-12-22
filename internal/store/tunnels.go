@@ -153,6 +153,13 @@ func (s *Store) DeleteTunnel(ctx context.Context, id string) error {
 				ErrInUse)
 		}
 
+		var used bool
+		if err := tx.QueryRowContext(ctx, "SELECT EXISTS(SELECT 1 FROM proxies WHERE tunnel_id=?)", id).Scan(&used); err != nil {
+			return fmt.Errorf("read proxy references: %w", err)
+		}
+		if used {
+			return fmt.Errorf("%w: select another exit for browser proxies first", ErrInUse)
+		}
 		selected, err := peers(ctx, tx)
 		if err != nil {
 			return err

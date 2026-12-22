@@ -101,3 +101,9 @@ description: генерация option.Options из состояния БД, п�
 - No DNS lookup, artifact read, HTTP/controller probe, live listener context or client profile export is used. This is applied conditional policy, never observed connectivity, runtime health, name recovery, end-to-end routing, DPI resistance or UDP/media quality.
 
 - Exit HTTPS evidence reuses ADR 0042 pure applied-policy compilation only on explicit check-exit requests, not passive activity polls. Known conditional routing and gateway DNS plus checked outbound presence are required. Full chains keep `ChainTag(via, first)`; plain pools consume existing history without probing. The supplied domain is never resolved or contacted, and no generation or routing semantics change (ADR 0043).
+
+## Browser proxies (#370)
+
+Private HTTP and SOCKS listeners require one authenticated user and the private gateway address. Proxy rules precede shared policy and remain isolated from REALITY translation. Resolve IPv4 through the selected exit, reject local targets and end each inbound with rejection. Only selected enabled WireGuard addresses and the gateway probe can route TCP. Committed generations containing proxies require version 6. Preflight new ports before guarding healthy clients.
+
+The pinned HTTP and SOCKS handlers log submitted passwords on authentication failure. When any managed proxy is enabled, generated sing-box logging is limited to fatal errors across the entire process. Disabling the last proxy and applying restores the configured level.

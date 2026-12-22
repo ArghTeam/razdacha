@@ -168,6 +168,7 @@ type Peer struct {
 // Snapshot — полное состояние демона на один момент времени. Конфиг sing-box
 // генерируется целиком из него, поэтому снимок читается в одной транзакции.
 type Snapshot struct {
+	Proxies           []Proxy            `json:"proxies,omitempty"`
 	RealityIdentityID string             `json:"reality_identity_id,omitempty"`
 	RealityAdmissions []RealityAdmission `json:"reality_admissions,omitempty"`
 	Settings          Settings           `json:"settings"`

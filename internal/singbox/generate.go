@@ -138,6 +138,11 @@ func generatePolicyWithLogger(snap store.Snapshot, plain PlainLists, plan *[]com
 		},
 	}}
 
+	ins, proxyRules, err := proxyPolicy(snap, dns, tunnels, skipped)
+	if err != nil {
+		return option.Options{}, nil, err
+	}
+	routeRules = append(routeRules, proxyRules...)
 	egress, err := peerEgress(snap, dns, tunnels, skipped)
 	if err != nil {
 		return option.Options{}, nil, err
@@ -284,10 +289,16 @@ func generatePolicyWithLogger(snap store.Snapshot, plain PlainLists, plan *[]com
 		return option.Options{}, nil, err
 	}
 
+	// The pinned HTTP and SOCKS handlers include supplied passwords in
+	// authentication errors. This runtime has no per-inbound log filter.
+	level := snap.Settings.LogLevel
+	if len(ins) > 0 {
+		level = "fatal"
+	}
 	return option.Options{
-		Log: &option.LogOptions{Level: snap.Settings.LogLevel},
+		Log: &option.LogOptions{Level: level},
 		DNS: dns,
-		Inbounds: []option.Inbound{
+		Inbounds: append([]option.Inbound{
 			{
 				Type: C.TypeDirect,
 				Tag:  TagDNSIn,
@@ -302,7 +313,7 @@ func generatePolicyWithLogger(snap store.Snapshot, plain PlainLists, plan *[]com
 					ListenOptions: tproxyIn,
 				},
 			},
-		},
+		}, ins...),
 		Endpoints: endpoints,
 		Outbounds: append([]option.Outbound{{
 			Type:    C.TypeDirect,
