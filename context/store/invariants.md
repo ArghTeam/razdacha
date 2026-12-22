@@ -61,3 +61,7 @@ description: "SQLite: схема четырёх сущностей, миграц
 - Explanation pending comparisons still use internal ordinary snapshots, which can contain WG/manual-tunnel material. Those snapshots are not public response models and contain no live REALITY UUID or server private key. A disposable SQLite regression drops private columns to prove the narrow metadata query does not read them.
 
 - Selected-client evidence metadata uses the read-only `RouteEligibility` projection, without selecting private WG keys or REALITY UUIDs. Accepted client admission-flag changes advance the publisher's observation lifetime even across a disable/re-enable ABA cycle; this changes no authentication or publication behavior (ADR 0043). Existing trusted REALITY source validation retains its separate private live-admission read.
+
+## Browser proxies (#370)
+
+Migration 14 stores authenticated proxies in the private SQLite snapshot. Allocate unique ports in the write transaction and restrict tunnel deletion. Empty credentials generate values on create and preserve existing values on edit. Selected client IDs are never interpreted as an all-client scope. Removed IDs cannot grant access to new peers.

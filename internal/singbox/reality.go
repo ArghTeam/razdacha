@@ -129,7 +129,7 @@ func GenerateWithReality(snap store.Snapshot, plain PlainLists, live *store.Real
 			sharedResolve(true)
 			inserted = true
 		}
-		scoped := len(raw.SourceIPCIDR) > 0 || len(raw.RuleSet) > 0
+		scoped := len(raw.Inbound) == 0 && (len(raw.SourceIPCIDR) > 0 || len(raw.RuleSet) > 0)
 		if !scoped {
 			rules = append(rules, r)
 			continue

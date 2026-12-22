@@ -27,6 +27,14 @@ type RealityConnectionObservation struct {
 // RealityConnections returns authenticated singleton user observations, never
 // addresses or destinations. The caller must intersect users with live admission.
 func (c *Client) RealityConnections(ctx context.Context) (map[string]RealityConnectionObservation, error) {
+	return c.observations(ctx, false)
+}
+
+func (c *Client) ProxyConnections(ctx context.Context) (map[string]RealityConnectionObservation, error) {
+	return c.observations(ctx, true)
+}
+
+func (c *Client) observations(ctx context.Context, proxy bool) (map[string]RealityConnectionObservation, error) {
 	ctx, cancel := context.WithTimeout(ctx, connectionReadTimeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/connections", nil)
@@ -76,14 +84,22 @@ func (c *Client) RealityConnections(ctx context.Context) (map[string]RealityConn
 		if conn == nil || conn.Metadata == nil || strings.TrimSpace(conn.Metadata.Type) == "" {
 			return nil, fmt.Errorf("%w: unclassifiable connection", ErrBadResponse)
 		}
-		if conn.Metadata.Type != "vless/reality-in" {
+		kind, id, found := strings.Cut(conn.Metadata.Type, "/proxy-")
+		if proxy {
+			if !found || id == "" || (kind != "http" && kind != "socks") {
+				continue
+			}
+		} else if conn.Metadata.Type != "vless/reality-in" {
 			continue
 		}
 		if conn.ID == "" || seen[conn.ID] {
 			return nil, fmt.Errorf("%w: invalid connection identity", ErrBadResponse)
 		}
 		seen[conn.ID] = true
-		user, ok := realityRuleUser(conn.Rule)
+		user, ok := id, true
+		if !proxy {
+			user, ok = realityRuleUser(conn.Rule)
+		}
 		if !ok {
 			return nil, fmt.Errorf("%w: unsupported authenticated connection rule", ErrBadResponse)
 		}

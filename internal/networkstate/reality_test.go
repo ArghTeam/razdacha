@@ -11,7 +11,7 @@ import (
 
 func TestPublicAuthenticationRequiresVersionFive(t *testing.T) {
 	for _, kind := range []string{CommittedKind, BootstrapKind} {
-		for _, version := range []int{1, 2, 3, 4, 5, 6} {
+		for _, version := range []int{1, 2, 3, 4, 5, 6, 7} {
 			t.Run(fmt.Sprintf("%s-v%d", kind, version), func(t *testing.T) {
 				path := filepath.Join(t.TempDir(), "generation.json")
 				for _, policy := range []store.Snapshot{
@@ -25,11 +25,28 @@ func TestPublicAuthenticationRequiresVersionFive(t *testing.T) {
 						t.Fatal(err)
 					}
 					_, err := Read(path, kind)
-					if (err == nil) != (version == 5) {
+					if (err == nil) != (version == 5 || version == 6) {
 						t.Fatalf("transport authority v%d admitted=%v", version, err == nil)
 					}
 				}
 			})
+		}
+	}
+}
+
+func TestProxyGenerationRequiresVersionSix(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "generation.json")
+	for _, version := range []int{5, 6} {
+		policy := store.Snapshot{Proxies: []store.Proxy{{ID: "browser"}}}
+		if err := Write(path, Generation{Kind: CommittedKind, Version: version, Policy: policy, Lists: map[string]lists.List{}}); err != nil {
+			t.Fatal(err)
+		}
+		g, err := Read(path, CommittedKind)
+		if version == 5 && err == nil {
+			t.Fatal("old generation admitted proxy authority")
+		}
+		if version == 6 && (err != nil || len(g.Policy.Proxies) != 1) {
+			t.Fatal("lost proxy authority", err)
 		}
 	}
 }

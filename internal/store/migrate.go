@@ -198,6 +198,10 @@ ALTER TABLE peers ADD COLUMN reality_revision INTEGER NOT NULL DEFAULT 0;
 CREATE TABLE reality_identity (singleton INTEGER PRIMARY KEY CHECK(singleton = 1), identity_id TEXT NOT NULL UNIQUE, private_key TEXT NOT NULL, short_id TEXT NOT NULL);
 CREATE TABLE reality_credentials (peer_id TEXT PRIMARY KEY REFERENCES peers(id) ON DELETE CASCADE, credential_id TEXT NOT NULL UNIQUE, revision INTEGER NOT NULL, uuid TEXT NOT NULL UNIQUE);`,
 	},
+	{version: 14, stmts: `CREATE TABLE IF NOT EXISTS proxies (
+ id TEXT PRIMARY KEY, name TEXT NOT NULL, protocol TEXT NOT NULL, port INTEGER UNIQUE NOT NULL,
+ username TEXT NOT NULL, password TEXT NOT NULL, tunnel_id TEXT NOT NULL REFERENCES tunnels(id) ON DELETE RESTRICT,
+ peer_ids TEXT NOT NULL, enabled INTEGER NOT NULL);`},
 }
 
 // schemaVersion — версия схемы, которую ожидает этот код.

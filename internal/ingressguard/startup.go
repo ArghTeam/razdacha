@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/netip"
 	"os"
+	"strings"
 )
 
 // ConfigEndpoints identifies all supported client listeners. Legacy DNS binds an
@@ -21,10 +22,11 @@ func ConfigEndpoints(config []byte) ([]Endpoint, error) {
 	}
 	var options struct {
 		Inbounds []struct {
-			Type       string `json:"type"`
-			Tag        string `json:"tag"`
-			Listen     string `json:"listen"`
-			ListenPort uint16 `json:"listen_port"`
+			Type       string                                `json:"type"`
+			Tag        string                                `json:"tag"`
+			Listen     string                                `json:"listen"`
+			ListenPort uint16                                `json:"listen_port"`
+			Users      []struct{ Username, Password string } `json:"users"`
 			TLS        struct {
 				Enabled bool `json:"enabled"`
 				Reality struct {
@@ -55,6 +57,19 @@ func ConfigEndpoints(config []byte) ([]Endpoint, error) {
 		case "tproxy":
 			if inbound.Tag != "tproxy-in" || inbound.ListenPort == 0 || parseErr != nil || address.Zone() != "" || !address.IsLoopback() {
 				return nil, errors.New("legacy transparent listener must be loopback-scoped")
+			}
+		case "http", "socks":
+			if parseErr != nil || !address.Is4() || !address.IsPrivate() || inbound.ListenPort < 1024 || !strings.HasPrefix(inbound.Tag, "proxy-") || len(inbound.Users) != 1 || inbound.Users[0].Username == "" || inbound.Users[0].Password == "" {
+				return nil, errors.New("invalid private proxy listener")
+			}
+			matched := false
+			for _, candidate := range options.Inbounds {
+				if candidate.Tag == "dns-in" && candidate.Type == "direct" && candidate.Listen == inbound.Listen {
+					matched = true
+				}
+			}
+			if !matched {
+				return nil, errors.New("proxy listener must use the DNS gateway")
 			}
 		case "vless":
 			if !inbound.TLS.Enabled || !inbound.TLS.Reality.Enabled {
