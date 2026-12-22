@@ -1,6 +1,6 @@
 import * as api from '../api.js';
 import { esc, bytes } from '../util.js';
-import { state, markDirty, refresh, toast, toastError, openModal, closeModal, modalShell, confirmAction, notice } from '../shell.js';
+import { state, markDirty, refresh, toast, toastError, openMenu, openModal, closeModal, modalShell, confirmAction, notice } from '../shell.js';
 
 export const title = 'Proxies';
 let rows, clients, exits, session, revision = 0;
@@ -22,30 +22,46 @@ const traffic = n => n == null ? '—' : bytes(n);
 const eligible = c => c.enabled && c.wireguard_enabled !== false;
 const find = id => rows.find(p => p.id === id);
 
-function row(p) {
+function summary(p) {
   const exit = exits.find(t => t.id === p.tunnel_id);
   const scope = p.peer_ids.map(id => clients.find(c => c.id === id));
   const status = !p.applied ? 'Pending Apply' : !p.enabled ? 'Disabled' :
     !exit?.enabled || !scope.some(c => c && eligible(c)) ? 'Blocked' : 'Enabled';
-  const button = (action, label, disabled = false) => `<button class="btn" data-act="proxy-${action}" data-id="${esc(p.id)}" ${disabled ? 'disabled' : ''}>${label}</button>`;
-  return `<article class="proxy-row" aria-label="${esc(p.name)}">
-    <div><h2>${esc(p.name)}</h2><div class="mono">${esc(p.protocol.toUpperCase())} · ${esc(p.host)}:${p.port}</div>
-      <div class="row-meta">${status} · ${esc(p.username)}</div></div>
-    <div><div class="client-label">Exit tunnel</div><strong>${esc(exit?.name || 'Missing tunnel')}</strong>
-      <div class="row-meta">${esc(scope.map(c => !c ? 'Removed client' : c.name + (eligible(c) ? '' : ' (disabled)')).join(', '))}</div></div>
-    <div><div class="client-label">Open connections</div>${p.connections ?? '—'}
-      <div class="row-meta">↑ ${traffic(p.upload_bytes)} · ↓ ${traffic(p.download_bytes)}</div></div>
-    <div><div class="proxy-actions">${button('edit','Edit')}${button('copy','Copy URL')}${button('check','Check exit',status !== 'Enabled' || checks.get(p.id) === 'Checking…')}${button('delete','Delete')}</div>
-    <div class="row-meta" role="status">${esc(checks.get(p.id) || '')}</div></div>
+  return { exit, scope, status };
+}
+
+function row(p) {
+  const { exit, scope, status } = summary(p);
+  const dot = { Enabled: 'on', Disabled: 'off', Blocked: 'bad', 'Pending Apply': 'warn' }[status];
+  const names = scope.map(c => !c ? 'Removed client' : c.name + (eligible(c) ? '' : ' (disabled)'));
+  return `<article class="row${p.enabled ? '' : ' dim'}" aria-label="Proxy ${esc(p.name)}">
+    <span class="dot ${dot}" aria-hidden="true"></span>
+    <div class="row-main">
+      <div class="row-title">${esc(p.name)}
+        <span class="badge">${esc(p.protocol.toUpperCase())}</span>
+        <span class="badge">${status}</span>
+      </div>
+      <div class="row-meta mono">${esc(p.host)}:${p.port} · ${esc(p.username)}</div>
+      <div class="row-meta">Exit tunnel: ${esc(exit?.name || 'Missing tunnel')} · Clients: ${esc(names.join(', '))}</div>
+      <div class="row-meta">Open connections: ${p.connections ?? '—'} <span class="client-traffic">· ↓ ${traffic(p.download_bytes)} · ↑ ${traffic(p.upload_bytes)}</span></div>
+      <div role="status">${checks.has(p.id) ? `<span class="row-meta">${esc(checks.get(p.id))}</span>` : ''}</div>
+    </div>
+    <div class="row-actions">
+      <button class="icon-btn more-btn" data-act="menu-proxy" data-id="${esc(p.id)}" aria-label="Actions for proxy ${esc(p.name)}" aria-haspopup="menu" aria-expanded="false">⋮</button>
+    </div>
   </article>`;
 }
 
 export function view() {
   if (state.missing.has('proxies')) return notice('Proxies unavailable', 'Update the gateway to manage proxies.');
   if (!session?.()) return notice('Loading proxies', 'Reading gateway settings…');
-  return `<div class="proxy-head"><h1>Proxies</h1><button class="btn btn-primary" data-act="proxy-edit">Add proxy</button></div>
-    <p class="proxy-help">Only selected WireGuard clients can connect. Switch the exit tunnel without changing the browser URL. Traffic totals cover open connections only.</p>
-    <div class="card">${rows.length ? rows.map(row).join('') : notice('No proxies yet', 'Add an HTTP or SOCKS5 proxy for a browser on your VPN.')}</div>`;
+  return `<div class="screen-head">
+      <h1>Proxies</h1>
+      <div class="spacer"></div>
+      <button class="btn btn-primary" data-act="proxy-edit">+ Add proxy</button>
+    </div>
+    <div class="card">${rows.length ? rows.map(row).join('') : notice('No proxies yet', 'Add an HTTP or SOCKS5 proxy for a browser on your VPN.')}</div>
+    <p class="screen-sub" style="margin-top:10px">Only selected WireGuard clients can connect. Switch the exit tunnel without changing the browser URL. Traffic totals cover open connections only.</p>`;
 }
 
 async function changed() {
@@ -98,6 +114,17 @@ function edit(id) {
 }
 
 export const actions = {
+  'menu-proxy': (id, button) => {
+    const proxy = find(id);
+    if (!proxy) return;
+    const disabled = summary(proxy).status !== 'Enabled' || checks.get(id) === 'Checking…';
+    openMenu(button, [
+      { act: 'proxy-edit', id, label: 'Edit' },
+      { act: 'proxy-copy', id, label: 'Copy URL' },
+      { act: 'proxy-check', id, label: 'Check exit', disabled },
+      { act: 'proxy-delete', id, label: 'Delete…', danger: true },
+    ]);
+  },
   'proxy-edit': edit,
   async 'proxy-delete'(id) {
     const valid = api.session.guard();

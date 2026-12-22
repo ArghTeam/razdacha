@@ -105,6 +105,35 @@ async function close(t, mode = 'escape') {
       await act(t, 'menu-rule', 'work'); await t.navigate('diag'); assert.equal(await t.page.locator('#row-menu').count(), 0);
       assert.match(await t.page.locator('#screen').innerText(), /Log viewing is unavailable/); assert.equal(t.journal.some(e => e.pathname === '/api/logs' || e.pathname === '/api/diag/singbox-config'), false);
     }, { state: { ...normalState, version: { version: '0.11.0-synthetic', installed_version: '0.10.0-synthetic', version_mismatch: true } }, latestRelease: 'v0.12.0' });
+    for (const width of [1280, 320]) await tests.check(`proxy rows use the shared action menu at ${width}px`, async t => {
+      const proxy = { id: 'browser', name: 'Browser', host: '10.8.0.1', port: 3128, username: 'work', protocol: 'http',
+        enabled: true, applied: true, peer_ids: ['example'], tunnel_id: 'exit', connections: 2, upload_bytes: 300, download_bytes: 700 };
+      t.respond('GET', '/api/proxies', () => t.json([proxy, { ...proxy, id: 'pending', name: 'Pending', port: 3129, applied: false, connections: null, upload_bytes: null, download_bytes: null }]));
+      t.respond('POST', '/api/proxies/browser/check', () => t.json({ ok: true, ip: '192.0.2.1', latency_ms: 42 }));
+      await t.navigate('proxies');
+      const page = t.page;
+      const button = page.getByRole('button', { name: 'Actions for proxy Browser' });
+      assert.equal(await page.locator('#screen .row button').count(), 2);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      await capture(page, `proxies-${width}`);
+      await button.click();
+      assert.deepEqual(await page.getByRole('menuitem').allTextContents(), ['Edit', 'Copy URL', 'Check exit', 'Delete…']);
+      await capture(page, `proxies-menu-${width}`);
+      await page.keyboard.press('End');
+      assert(await page.locator('#row-menu .danger:focus').count());
+      await page.keyboard.press('Escape');
+      assert(await button.evaluate(el => document.activeElement === el));
+      await menu(t, 'proxy', 'browser', 'proxy-check');
+      assert.match(await page.locator('#screen').innerText(), /192\.0\.2\.1 · 42 ms/);
+      await menu(t, 'proxy', 'browser', 'proxy-edit');
+      assert.equal(await page.inputValue('#proxy-form [name=name]'), 'Browser');
+      await close(t);
+      await menu(t, 'proxy', 'browser', 'proxy-delete');
+      assert(await page.locator('[data-confirm-accept]').isVisible());
+      await close(t);
+      await act(t, 'menu-proxy', 'pending');
+      assert(await page.locator('#row-menu [data-act="proxy-check"]').isDisabled());
+    }, { state: normalState, viewport: { width, height: 844 } });
     for (const [theme, width] of [['light', 1440], ['light', 1024], ['light', 375], ['light', 320], ['dark', 1440], ['dark', 375]]) await tests.check(`${theme} ${width} ordinary full-app screen and dialog sweep`, async t => {
       const prefix = `${theme}-${width}`;
       for (const screen of ['peers', 'tunnels', 'rules', 'diag']) { await t.navigate(screen); await t.page.waitForFunction(async screen => document.querySelector('#screen h1')?.textContent.trim() === (await import(`/js/screens/${screen}.js`)).title, screen); assert.equal(await t.page.evaluate(() => document.documentElement.scrollWidth), width); await capture(t.page, `${prefix}-${screen}`); }
