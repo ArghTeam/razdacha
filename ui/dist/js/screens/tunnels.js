@@ -354,7 +354,8 @@ function modalPoolDetails(id) {
   const t = tunnelById(id);
   if (!t) return;
   openModal(modalShell(`Pool · ${t.name}`, `
-    <div class="row-meta mono pool-catalog-url">${esc(tunnelEndpoint(t))}${t.source_ip ? ' · From ' + esc(t.source_ip) : ''}</div>
+    <div class="row-meta mono pool-catalog-url">${esc(tunnelEndpoint(t))}</div>
+    ${t.source_ip ? `<div class="row-meta">Source IPv4 <span class="mono">${esc(t.source_ip)}</span></div>` : ''}
     <div class="field"><label for="pool-search">Search servers</label><input id="pool-search" type="search" placeholder="Server name or country" autocomplete="off"><span id="pool-search-count" class="hint" role="status"></span></div>
     <div class="pool-details" id="pool-details">
       <div class="parse-result idle">Loading servers…</div>
@@ -435,6 +436,15 @@ async function loadPoolDetails(id) {
   }
 }
 
+function transportBadge(t) {
+  if (t.type !== 'amneziawg') return '<span class="badge" title="HTTPS does not prove all protocols or clients">Transport: unknown</span>';
+  const when = t.last_handshake;
+  if (!when || !stamp(when)) return '<span class="badge">Last handshake unavailable</span>';
+  const signal = t.signals?.transport;
+  const historical = signal?.scope === 'amneziawg_handshake' && signal.fresh === false;
+  return `<span class="badge" title="${esc(stamp(when))}">Last handshake ${esc(since(when))}${historical ? ' · Historical' : ''}</span>`;
+}
+
 /** Одна строка списка туннелей — общая для встроенного пула и своих туннелей. */
 function tunnelRow(t) {
   const pending = operations.get(`tunnel:${t.id}`);
@@ -472,12 +482,11 @@ function tunnelRow(t) {
             ${pool ? poolServers(pool, off) : ''}
             ${pool ? poolExcludedBadge(pool) : ''}
             ${st.badge}
-            ${t.type === 'amneziawg'
-              ? `<span class="badge" title="${esc(stamp(t.last_handshake))}">Last handshake ${t.last_handshake ? esc(since(t.last_handshake)) : 'unavailable'}</span>`
-              : '<span class="badge" title="HTTPS does not prove all protocols or clients">Transport: unknown</span>'}
+            ${transportBadge(t)}
             ${t.signals?.dns ? `<span class="badge">Runtime DNS: ${esc(t.signals.dns.state)}</span>` : ''}
           </div>
-          <div class="row-meta mono">${esc(tunnelEndpoint(t))}${t.source_ip ? ' · From ' + esc(t.source_ip) : ''}</div>
+          <div class="row-meta mono">${esc(tunnelEndpoint(t))}</div>
+          ${t.source_ip ? `<div class="row-meta">Source IPv4 <span class="mono">${esc(t.source_ip)}</span></div>` : ''}
           ${pool ? poolCurrent(pool, off) : ''}
           <div class="row-meta">${used
             ? `${used} rule references`
@@ -872,6 +881,10 @@ export const actions = {
         latency_ms: result?.latency_ms ?? null,
         last_check: result?.last_check ?? new Date().toISOString(),
       });
+      const transport = result?.signals?.transport;
+      if (tunnel?.type === 'amneziawg' && transport?.scope === 'amneziawg_handshake') {
+        tunnel.last_handshake = transport.observed_at ?? null;
+      }
       const ok = tunnel?.status === 'up' || tunnel?.status === 'slow';
       if (ctx.current()) toast(ok
         ? `${tunnel.name}: ${tunnel.latency_ms} ms${tunnel.status === 'slow' ? ' · slow' : ''}`

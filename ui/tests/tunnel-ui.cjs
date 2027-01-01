@@ -14,7 +14,7 @@ async function parsed(page) { await page.locator('#t-parse.ok').waitFor(); }
       assert.match(text, /AmneziaWG/);
       assert.match(text, /Last handshake/);
       assert.match(text, /example.invalid:39443/);
-      assert.match(text, /From 192.0.2.1/);
+      assert.match(text, /Source IPv4 192.0.2.1/);
       assert(await t.page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       await capture(t.page, `amneziawg-${width}`);
       await menu(t, 'tunnel', 'exit', 'edit-tunnel');
@@ -35,6 +35,14 @@ async function parsed(page) { await page.locator('#t-parse.ok').waitFor(); }
     }, { screen: 'tunnels', viewport: { width, height: 860 }, state: { tunnels: [{ ...exit, type: 'amneziawg', name: 'Test Direct', source: 'wg_conf', port: 39443, source_ip: '192.0.2.1', last_handshake: new Date().toISOString() }] }, handlers: {
       'GET /api/tunnels/exit/raw': () => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ editable: true, raw: '[Interface]\nRandomTrailers = true' }) }),
       'POST /api/tunnels/parse': () => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ type: 'amneziawg', host: 'proxy.example.invalid', port: 39443 }) }),
+    } });
+    await tests.check('manual checks replace stale AmneziaWG handshake evidence', async t => {
+      assert.match(await t.page.locator('main').innerText(), /Last handshake .*Historical/);
+      await act(t, 'check-tunnel', 'exit');
+      await t.page.getByText('Last handshake unavailable', { exact: true }).waitFor();
+    }, { screen: 'tunnels', state: { tunnels: [{ ...exit, type: 'amneziawg', last_handshake: new Date(Date.now() - 3600000).toISOString(),
+      signals: { transport: { scope: 'amneziawg_handshake', fresh: false } } }] }, handlers: {
+      'POST /api/tunnels/exit/check': () => ({ status: 200, contentType: 'application/json', body: JSON.stringify({ status: 'up', latency_ms: 50, signals: { transport: { scope: 'amneziawg_handshake', observed_at: null, fresh: false } } }) }),
     } });
     await tests.check('scoped observations distinguish DNS, HTTPS and unknown transport', async t => {
       const text = await t.page.locator('main').innerText();

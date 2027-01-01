@@ -47,7 +47,9 @@ export function openConnectionEvidence(id) {
   const startButton = modal.querySelector('#evidence-start'), checkButton = modal.querySelector('#evidence-check');
   transport.value = peer.wireguard_enabled === false && peer.reality_enabled === true ? 'reality' : 'wg';
   const body = () => ({ peer_id: id, transport: transport.value });
+  const activity = modal.querySelector('#evidence-activity');
   const clear = () => {
+    activity.setAttribute('aria-busy', 'false');
     context++; pollToken++; probeToken++; pollController?.abort(); probeController?.abort(); clearTimeout(timer); clearTimeout(pollTimer);
     deadline = null; baseline = current = positive = exit = epoch = null;
     startButton.disabled = false; checkButton.disabled = false;
@@ -104,6 +106,7 @@ export function openConnectionEvidence(id) {
     if (!active() || localContext !== context || deadline === null || performance.now() >= deadline) return;
     const token = ++pollToken, started = performance.now(), selected = body();
     pollController = new AbortController();
+    activity.setAttribute('aria-busy', 'true');
     const valid = () => active() && context === localContext && token === pollToken && deadline !== null && performance.now() < deadline;
     try {
       const value = await api.clientEvidence.observe(selected, pollController.signal);
@@ -135,7 +138,10 @@ export function openConnectionEvidence(id) {
       render();
     } catch { if (valid()) { baseline = null; current = null; activityMessage = 'Source observation unavailable; transport state and cause are unknown.'; render(); } }
     finally {
-      if (valid()) pollTimer = setTimeout(() => poll(localContext), POLL_MS);
+      if (valid()) {
+        activity.setAttribute('aria-busy', 'false');
+        pollTimer = setTimeout(() => poll(localContext), POLL_MS);
+      }
     }
   }
   startButton.addEventListener('click', () => {

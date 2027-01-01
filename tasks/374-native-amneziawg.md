@@ -9,3 +9,7 @@ Import AmneziaWG 3.1 profiles and distinguish them from WireGuard. Preserve real
 - Passed native device round trips with authenticated TCP and UDP, handshake identity checks, conflicting ports and teardown. A separate integration run passed TCP and UDP through the generated outbound in stock sing-box 1.12.25, locally and across two temporary remote port pairs with an explicit gateway source.
 - Passed Go tests, race checks for the native package, vet, changed-code lint, static Linux amd64 and arm64 builds, and Chromium tunnel UI, tunnel action and rule lifetime suites.
 - Open rollout checks include guarded production Apply and restart, DNS, HTTP, observed direct and WARP egress and client/proxy routing through each new profile. Retain the current production tunnels until these pass. Back up the database, private generation and runtime configuration before rollout. Restoring an older binary also requires restoring matching pre-migration state.
+
+## Panel follow-up
+
+Preserve the existing inventory rows, badges, action menu and editor. Refresh handshake evidence after manual checks, including missing and historical observations. Wait for the completed activity poll in browser checks so a slow response cannot be mistaken for a previous sample.

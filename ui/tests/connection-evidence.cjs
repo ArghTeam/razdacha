@@ -26,7 +26,13 @@ const checked = extra => ({ scope: 'gateway_exit_https', peer_id: 'example', tra
   }
   const text = t => t.page.textContent('#evidence-activity');
   const start = async t => { await t.page.click('#evidence-start'); await t.page.getByText('Baseline recorded. Generate activity on the selected client device.', { exact: true }).waitFor(); };
-  const next = async (t, value) => { t.overrides.set(observe, { status: 200, body: value }); const before = t.calls.filter(c => c.key === observe).length; await t.page.clock.runFor(5000); await t.page.waitForFunction(() => !document.querySelector('#evidence-activity').textContent.includes('Reading a baseline')); for (let i=0;i<100 && t.calls.filter(c=>c.key===observe).length===before;i++) await new Promise(r=>setTimeout(r,5)); await new Promise(resolve => setTimeout(resolve, 30)); };
+  const next = async (t, value) => {
+    t.overrides.set(observe, { status: 200, body: value });
+    const response = t.page.waitForResponse(r => r.url().endsWith('/api/clients/observe') && r.request().method() === 'POST');
+    await t.page.clock.runFor(5000);
+    await response;
+    await t.page.locator('#evidence-activity[aria-busy="false"]').waitFor();
+  };
   try {
     await check(async t => {
       await start(t);
