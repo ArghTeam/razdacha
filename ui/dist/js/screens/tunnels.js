@@ -532,6 +532,13 @@ function modalTunnel(id) {
       <label for="t-name">Name</label>
       <input type="text" id="t-name" value="${esc(t ? t.name : '')}" placeholder="Example exit" autocomplete="off">
     </div>
+    <div class="field" id="t-raw-field">
+      <label for="t-raw">Connection URL or configuration</label>
+      <textarea id="t-raw" spellcheck="false" placeholder="vless://…"${t ? ' disabled' : ''}></textarea>
+      <div class="parse-result idle" id="t-parse">${esc(t ? 'Loading configuration…' : IDLE_HINT)}</div>
+      <button type="button" class="btn" id="t-import"${t ? ' disabled' : ''}>Import .conf</button>
+      <input id="t-conf" type="file" accept=".conf" hidden>
+    </div>
     <div class="field">
       <label for="t-source">Source IPv4</label>
       <select id="t-source">
@@ -539,13 +546,6 @@ function modalTunnel(id) {
         ${t?.source_ip ? `<option value="${esc(t.source_ip)}" selected>${esc(t.source_ip)}</option>` : ''}
       </select>
       <span class="hint" id="t-source-note">Local address for outbound connections.</span>
-    </div>
-    <div class="field" id="t-raw-field">
-      <label for="t-raw">Connection URL or configuration</label>
-      <button type="button" class="btn" id="t-import"${t ? ' disabled' : ''}>Import .conf</button>
-      <input id="t-conf" type="file" accept=".conf" hidden>
-      <textarea id="t-raw" spellcheck="false" placeholder="vless://…"${t ? ' disabled' : ''}></textarea>
-      <div class="parse-result idle" id="t-parse">${esc(t ? 'Loading configuration…' : IDLE_HINT)}</div>
     </div>`,
   `<button class="btn" data-act="close-modal">Cancel</button>
      <button class="btn btn-primary" data-act="save-tunnel" data-id="${esc(t ? t.id : '')}">Save changes</button>`),

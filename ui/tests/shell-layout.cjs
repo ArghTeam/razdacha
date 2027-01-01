@@ -88,14 +88,15 @@ async function enlargeText(page) {
           await t.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
           const bounds = await t.page.locator('#t-raw').evaluate(element => ({ top: element.getBoundingClientRect().top, bottom: element.getBoundingClientRect().bottom, header: document.querySelector('#modal .modal-head').getBoundingClientRect().bottom, footer: document.querySelector('#modal .modal-foot').getBoundingClientRect().top }));
           assert(bounds.top >= bounds.header + 1 && bounds.bottom <= bounds.footer - 1, JSON.stringify(bounds));
-          let repeatedTextareaFocus = 0;
-          for (let step = 0; step < 20; step++) {
+          const visits = { 't-raw': 0, 't-import': 0, 't-source': 0 };
+          // Seven controls per complete keyboard cycle, including import and source selection.
+          for (let step = 0; step < 3 * 7; step++) {
             await t.page.keyboard.press('Tab');
             await t.page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
-            const focused = await t.page.evaluate(() => { const field = document.activeElement; if (field.id !== 't-raw') return null; const box = field.getBoundingClientRect(); return { top: box.top, bottom: box.bottom, header: document.querySelector('#modal .modal-head').getBoundingClientRect().bottom, footer: document.querySelector('#modal .modal-foot').getBoundingClientRect().top }; });
-            if (focused) { repeatedTextareaFocus++; assert(focused.top >= focused.header + 1 && focused.bottom <= focused.footer - 1, JSON.stringify(focused)); }
+            const focused = await t.page.evaluate(() => { const field = document.activeElement; if (!field.matches('#t-raw, #t-import, #t-source')) return null; const box = field.getBoundingClientRect(); return { id: field.id, top: box.top, bottom: box.bottom, header: document.querySelector('#modal .modal-head').getBoundingClientRect().bottom, footer: document.querySelector('#modal .modal-foot').getBoundingClientRect().top }; });
+            if (focused) { visits[focused.id]++; assert(focused.top >= focused.header + 1 && focused.bottom <= focused.footer - 1, JSON.stringify(focused)); }
           }
-          assert(repeatedTextareaFocus >= 3);
+          for (const count of Object.values(visits)) assert(count >= 3, JSON.stringify(visits));
         }
         const actions = await t.page.locator('#modal .btn:visible').evaluateAll(elements => elements.map(element => { const box = element.getBoundingClientRect(), modal = document.querySelector('#modal').getBoundingClientRect(); return { text: element.textContent, left: box.left, right: box.right, modalLeft: modal.left, modalRight: modal.right, clipped: element.scrollWidth > element.clientWidth + 1 }; }));
         assert(actions.length > 0);

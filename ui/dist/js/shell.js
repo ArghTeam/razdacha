@@ -204,7 +204,7 @@ export function closeModal({ restoreFocus = true } = {}) {
 // These listeners never capture a dialog's DOM or async callbacks.
 document.addEventListener('focusin', (event) => {
   if (modalOpen() && !$('#modal').contains(event.target)) focusModal();
-  if (!event.target.matches('#t-name, #t-raw')) return;
+  if (!event.target.matches('#t-name, #t-raw, #t-import, #t-source')) return;
   const field = event.target;
   requestAnimationFrame(() => {
     if (!modalOpen() || !field.isConnected || document.activeElement !== field) return;
