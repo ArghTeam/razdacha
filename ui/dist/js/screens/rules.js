@@ -269,7 +269,7 @@ export function view() {
     const troubleMark = dead ? '⚠ ' : (trouble ? '◌ ' : '');
     const troubleTone = dead ? 'err' : (trouble ? 'warn' : 'accent');
     const dest = r.action === 'direct'
-      ? '<span class="badge">Direct</span>'
+      ? `<span class="badge">Direct</span>${r.direct_fake_ip ? '<span class="badge">FakeIP</span>' : ''}`
       : r.action === 'block'
         ? '<span class="badge err">Block</span>'
         : `<span class="badge ${troubleTone}">${troubleMark}→ ${
@@ -631,7 +631,7 @@ function modalRule(id, seed = null) {
           </div>
         </div>
         <details class="rule-help"><summary>Matching and DNS help</summary>
-          <p>Domains match by suffix, including subdomains. Manual domains normally use FakeIP, while subnets match real destination IPv4 addresses, including applications with their own DNS. Existing source and DNS settings remain unchanged by this editor.</p>
+          <p>Domains match by suffix, including subdomains. Tunnel rules normally use FakeIP. Direct rules can opt in. Subnets match real destination IPv4 addresses, including applications with their own DNS.</p>
         </details>
       </section>
 
@@ -643,6 +643,14 @@ function modalRule(id, seed = null) {
           <label class="radio-pill"><input type="radio" name="action" value="direct" ${r.action === 'direct' ? 'checked' : ''}> Direct</label>
           <label class="radio-pill"><input type="radio" name="action" value="block" ${r.action === 'block' ? 'checked' : ''}> Block</label>
         </fieldset>
+        <div class="rule-grid rule-target" id="r-direct-dns" ${r.action === 'direct' ? '' : 'hidden'}>
+          <label class="rule-item">
+            <input id="r-direct-fake-ip" type="checkbox" ${r.direct_fake_ip ? 'checked' : ''}>
+            <span class="rule-item-content"><span class="rule-item-name">Use FakeIP for domains</span>
+              <span class="rule-item-status">The gateway returns a virtual address for matching domains.</span>
+            </span>
+          </label>
+        </div>
         <div class="field rule-target" id="r-tunnel-field" ${r.action === 'tunnel' ? '' : 'hidden'}>
           <label for="r-tunnel">Tunnel</label>
           <select id="r-tunnel" class="rule-tunnel" ${r.action === 'tunnel' ? '' : 'disabled'}>${tunnelOpts}</select>
@@ -686,6 +694,8 @@ function modalRule(id, seed = null) {
     const syncAction = () => {
       const action = m.querySelector('input[name="action"]:checked').value;
       const tunnel = m.querySelector('#r-tunnel');
+      m.querySelector('#r-direct-dns').hidden = action !== 'direct';
+      m.querySelector('#r-direct-fake-ip').disabled = action !== 'direct';
       tunnel.disabled = action !== 'tunnel';
       m.querySelector('#r-tunnel-field').hidden = action !== 'tunnel';
       tunnel.title = tunnel.selectedOptions[0]?.textContent || '';
@@ -881,6 +891,9 @@ async function saveRule(id) {
     peer_ids: scope === 'selected' ? peerIds : [],
   };
 
+  const directFakeIP = action === 'direct' && m.querySelector('#r-direct-fake-ip').checked;
+  if (directFakeIP || state.rules.find(rule => rule.id === id)?.direct_fake_ip) body.direct_fake_ip = directFakeIP;
+  if (directFakeIP) body.resolve_real_ip = false;
   const btn = m.querySelector('[data-act="save-rule"]');
   if (btn.disabled) return;
   btn.disabled = true;

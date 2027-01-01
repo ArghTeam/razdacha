@@ -385,3 +385,7 @@ Proxies uses the shared inventory rows and overflow menu. Keep the exit check re
 ## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
 
 Import a .conf file or paste the profile in the tunnel editor. Show AmneziaWG, remote peer, selected source and observed handshake separately. Automatic source selection clears the binding. Pool source edits omit raw configuration.
+
+## Direct DNS ([ADR 0046](../../docs/decisions/0046-direct-fakeip.md))
+
+Show the FakeIP checkbox only for Direct and show a FakeIP badge for enabled DNS selection. Preserve the choice on edit and duplicate. Clear conflicting real resolution on opt-in and remove the option on action changes.

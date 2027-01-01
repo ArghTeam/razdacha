@@ -233,3 +233,7 @@ Authenticated /api/proxies CRUD stages private settings. Passwords are returned 
 ## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
 
 Authenticated GET `/api/tunnels/sources` lists assigned, up, non-loopback unicast IPv4 addresses outside wg0. Validate explicit selections on save and before normal publication. The list returns the real peer endpoint and last handshake only for a matching running profile. DNS and HTTPS observations stay independent.
+
+## Direct DNS ([ADR 0046](../../docs/decisions/0046-direct-fakeip.md))
+
+Rules accept direct_fake_ip on creation and partial updates. Omission retains the current choice. Clear it when changing from Direct to another action.

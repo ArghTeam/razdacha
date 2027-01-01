@@ -147,3 +147,17 @@ func TestNativeExitsRequireGenerationSeven(t *testing.T) {
 		}
 	}
 }
+
+func TestDirectFakeIPRequiresVersionEight(t *testing.T) {
+	path := filepath.Join(t.TempDir(), CommittedFile)
+	for _, v := range []int{7, 8} {
+		gen := Generation{Kind: CommittedKind, Version: v, Policy: store.Snapshot{Rules: []store.Rule{{Action: store.ActionDirect, DirectFakeIP: true}}}, Lists: map[string]lists.List{}}
+		if err := Write(path, gen); err != nil {
+			t.Fatal(err)
+		}
+		got, err := Read(path, CommittedKind)
+		if (err == nil) != (v == 8) || err == nil && !got.Policy.Rules[0].DirectFakeIP {
+			t.Fatalf("generation %d: %v", v, err)
+		}
+	}
+}

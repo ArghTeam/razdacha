@@ -147,6 +147,7 @@ type Rule struct {
 	RemoteLists    []string  `json:"remote_lists"`
 	PeerScope      PeerScope `json:"peer_scope"`
 	PeerIDs        []string  `json:"peer_ids"`
+	DirectFakeIP   bool      `json:"direct_fake_ip,omitempty"`
 	ResolveRealIP  bool      `json:"resolve_real_ip"`
 }
 
@@ -270,6 +271,9 @@ func (r *Rule) validate() error {
 	}
 	if !slices.Contains(RuleActions(), r.Action) {
 		return fmt.Errorf("%w: неизвестное действие правила %q", ErrInvalid, r.Action)
+	}
+	if r.DirectFakeIP && (r.Action != ActionDirect || r.ResolveRealIP) {
+		return fmt.Errorf("%w: Direct FakeIP requires Direct routing without real IP resolution", ErrInvalid)
 	}
 	switch r.Action {
 	case ActionTunnel:

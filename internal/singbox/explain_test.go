@@ -261,3 +261,26 @@ func TestExplainAvailableChainUsesCommittedNames(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestExplainDirectFakeIPWithoutShadowRule(t *testing.T) {
+	s := explainFixture()
+	r := explainRule("payment", store.ActionDirect)
+	r.TunnelID = ""
+	r.DirectFakeIP = true
+	r.PeerScope = store.ScopeSelected
+	r.PeerIDs = []string{"client"}
+	s.Rules = []store.Rule{r}
+	out := explainFor(t, s, nil)
+	if out.Routing.Action != "direct" || out.GatewayA.Action != "fakeip" || out.Routing.RuleID != r.ID || out.GatewayA.RuleID != r.ID {
+		t.Fatalf("expected one rule for both outcomes: %+v", out)
+	}
+	s.Rules[0].PeerIDs = []string{"other"}
+	if got := explainFor(t, s, nil); got.GatewayA.Action == "fakeip" || got.Routing.RuleID == r.ID {
+		t.Fatalf("scope broadened: %+v", got)
+	}
+	s.Rules[0].PeerIDs = []string{"client"}
+	s.Rules[0].DirectFakeIP = false
+	if got := explainFor(t, s, nil); got.GatewayA.Action == "fakeip" || got.Routing.Action != "direct" {
+		t.Fatalf("default changed: %+v", got)
+	}
+}
