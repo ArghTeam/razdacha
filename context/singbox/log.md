@@ -370,3 +370,11 @@ public listener or operating-system client profile is exercised.
 ## 2026-11-07 — Client applied web policy (#339)
 
 Added the bounded read-only client domain explanation contract from [ADR 0042](../../docs/decisions/0042-client-applied-policy-explanations.md). Committed policy/frozen lists, current eligibility and coherent rechecks remain separate from global pending edits. Conditional TCP/443 routing and gateway A-query outcomes preserve ordering, uncertainty and C1; no probes, profile exports or deployment/quality claims are introduced. The maintained invariants record the layer-specific behavior and validation boundary.
+
+## 2027-01-01
+
+### #376 — Direct FakeIP rollout
+
+- Changed — shared Direct rules can opt into domain-only FakeIP under [ADR 0046](../../docs/decisions/0046-direct-fakeip.md). The [completed task](../../tasks/done/376-direct-fakeip.md) retains the scope and acceptance criteria.
+- New surface — migration 16, generation 8 and the Direct DNS checkbox shipped in #377. The rollout verified 28 FakeIP responses and four ordinary DNS responses with no overlap. One client TLS connection to an issued FakeIP was observed on direct-out.
+- Beware — use generation-aware diagnostics. A version 7 reader rejected the new record during the first deployment, triggering rollback. Verification passed with the updated reader.
