@@ -229,6 +229,9 @@ func (s *Server) handleCheckTunnel(w http.ResponseWriter, r *http.Request) {
 	}
 
 	res.Signals = s.observeSignals(r.Context(), res)
+	if t.Type == store.TunnelAmneziaWG && s.awgHandshake != nil {
+		res.Signals.Transport = awgTransport(s.awgHandshake(t), s.now())
+	}
 	if t.Source == store.SourcePool {
 		res.Signals.HTTPS.Scope = "runtime_pool_history"
 		res.Signals.HTTPS.Detail = "Existing pool history; not proof of every member"
@@ -353,4 +356,15 @@ func (s *Server) runDNSObservation(cache *checkCache, job *dnsObservationJob) {
 		cache.dnsJob = nil
 	}
 	cache.dnsMu.Unlock()
+}
+
+func awgTransport(last *time.Time, now time.Time) signal {
+	s := signal{Scope: "amneziawg_handshake", State: "unknown", Detail: "No handshake for this applied profile"}
+	if last != nil {
+		s.ObservedAt = last
+		s.Fresh = now.Sub(*last) >= 0 && now.Sub(*last) <= 3*time.Minute
+		s.State = "observed"
+		s.Detail = "Authenticated handshake, independent of exit reachability"
+	}
+	return s
 }

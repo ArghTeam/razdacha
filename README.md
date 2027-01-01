@@ -53,7 +53,7 @@ Requirements: Debian 12+ or Ubuntu 22.04+, kernel 5.15+, KVM/Xen/bare metal (not
 
 ## Develop
 
-The required Go version is declared in `go.mod` (currently 1.23.1). Builds use
+The required Go version is declared in `go.mod` (currently 1.25.0). Builds use
 `CGO_ENABLED=0`. The panel is committed HTML/CSS/ES modules in `ui/dist`, embedded as-is;
 no Node or frontend build step is needed.
 

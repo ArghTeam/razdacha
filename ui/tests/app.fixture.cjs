@@ -32,6 +32,7 @@ function createAppModel(overrides = {}) {
     if (key === 'GET /api/notify') return json(state.notify);
     if (key === 'GET /api/backup') return json(state.backup);
     if (key === 'GET /api/peers') return json(state.peers);
+    if (key === 'GET /api/tunnels/sources') return json(['192.0.2.1', '192.0.2.2']);
     if (key === 'GET /api/tunnels') return json(state.tunnels);
     if (key === 'GET /api/rules') return json(state.rules);
     if (key === 'GET /api/lists/community') return json(state.community);

@@ -69,7 +69,7 @@ export function until(iso) {
 }
 
 export const TUNNEL_LABEL = {
-  wireguard: 'WireGuard', vless: 'VLESS', shadowsocks: 'Shadowsocks',
+  wireguard: 'WireGuard', amneziawg: 'AmneziaWG', vless: 'VLESS', shadowsocks: 'Shadowsocks',
   trojan: 'Trojan', hysteria2: 'Hysteria2', socks: 'SOCKS', raw: 'JSON',
   // Пул — не протокол, а набор серверов из каталога: тип показывается словом,
   // потому что от одиночного туннеля он отличается поведением, а не шифром.

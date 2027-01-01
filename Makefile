@@ -15,8 +15,8 @@ export CGO_ENABLED := 0
 all: build
 
 check-go:
-	@go version | grep -Eq 'go1\.(2[3-9]|[3-9][0-9])' || \
-		{ echo "нужен Go >= 1.23 (зависимость sing-box/option), сейчас: $$(go version)"; exit 1; }
+	@go version | grep -Eq 'go1\.(2[5-9]|[3-9][0-9])' || \
+		{ echo "Go >= 1.25 is required for AmneziaWG. Found $$(go version)"; exit 1; }
 
 build: check-go
 	go build -trimpath -ldflags '$(LDFLAGS)' -o bin/$(BIN) $(PKG)

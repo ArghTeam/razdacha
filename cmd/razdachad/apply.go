@@ -9,6 +9,8 @@ import (
 	"path/filepath"
 	"sync"
 
+	"github.com/ArghTeam/razdacha/internal/awg"
+
 	"github.com/ArghTeam/razdacha/internal/lists"
 	"github.com/ArghTeam/razdacha/internal/networkstate"
 	"github.com/ArghTeam/razdacha/internal/singbox"
@@ -18,6 +20,7 @@ import (
 // applyGate owns all manual, list and pool publication (ADR 0023).
 // The editable database is never an automatic source of applied routing policy.
 type applyGate struct {
+	awg            awg.Manager
 	activityEpoch  uint64
 	evidenceBoot   string
 	explainCompile func(store.Snapshot, singbox.PlainLists, singbox.ExplainRequest) (singbox.PolicyExplanation, error)

@@ -26,6 +26,8 @@ import (
 // правки конфиг отдаётся отдельной ручкой по явному запросу —
 // [Server.handleTunnelRaw].
 type tunnelResponse struct {
+	SourceIP  string             `json:"source_ip,omitempty"`
+	Handshake *time.Time         `json:"last_handshake,omitempty"`
 	ID        string             `json:"id"`
 	Name      string             `json:"name"`
 	Type      store.TunnelType   `json:"type"`
@@ -83,6 +85,7 @@ func newTunnelResponse(t store.Tunnel, poolEvery time.Duration, filter store.Poo
 		host, port = parsedEndpoint(t.Parsed)
 	}
 	return tunnelResponse{
+		SourceIP:  t.SourceIP,
 		Pool:      newPoolResponse(t, poolEvery, filter),
 		Host:      host,
 		Port:      port,
@@ -110,7 +113,14 @@ func (s *Server) handleListTunnels(w http.ResponseWriter, r *http.Request) {
 	for _, t := range list {
 		alive[t.ID] = true
 		byID[t.ID] = t
-		out = append(out, s.withCheck(newTunnelResponse(t, s.poolInterval(), filter)))
+		item := s.withCheck(newTunnelResponse(t, s.poolInterval(), filter))
+		if s.awgHandshake != nil && t.Type == store.TunnelAmneziaWG {
+			item.Handshake = s.awgHandshake(t)
+			if item.Signals != nil {
+				item.Signals.Transport = awgTransport(item.Handshake, s.now())
+			}
+		}
+		out = append(out, item)
 	}
 	s.checks.keep(alive)
 	s.withPoolState(r.Context(), out, byID, filter)
@@ -156,9 +166,10 @@ func (s *Server) handleTunnelRaw(w http.ResponseWriter, r *http.Request) {
 // tunnelRequest — тело создания и изменения туннеля. Тип и разобранный конфиг не
 // принимаются: их выдаёт разбор raw, иначе в БД попадёт «vless» с конфигом socks.
 type tunnelRequest struct {
-	Name    *string `json:"name"`
-	Raw     *string `json:"raw"`
-	Enabled *bool   `json:"enabled"`
+	SourceIP *string `json:"source_ip"`
+	Name     *string `json:"name"`
+	Raw      *string `json:"raw"`
+	Enabled  *bool   `json:"enabled"`
 }
 
 // handleCreateTunnel — `POST /api/tunnels`.
@@ -204,8 +215,17 @@ func (s *Server) handleCreateTunnel(w http.ResponseWriter, r *http.Request) {
 		enabled = *req.Enabled
 	}
 
+	var source string
+	if req.SourceIP != nil {
+		source = strings.TrimSpace(*req.SourceIP)
+		if !validSource(source) {
+			writeError(w, s.log, http.StatusBadRequest, codeBadRequest, "Select a local source IPv4 address")
+			return
+		}
+	}
 	created, err := s.store.CreateTunnel(r.Context(), store.Tunnel{
 		Name:      name,
+		SourceIP:  source,
 		Type:      res.Type,
 		Source:    res.Source,
 		Raw:       strings.TrimSpace(*req.Raw),
@@ -261,6 +281,14 @@ func (s *Server) handleUpdateTunnel(w http.ResponseWriter, r *http.Request) {
 		t.Enabled = *req.Enabled
 	}
 
+	if req.SourceIP != nil {
+		source := strings.TrimSpace(*req.SourceIP)
+		if source != t.SourceIP && !validSource(source) {
+			writeError(w, s.log, http.StatusBadRequest, codeBadRequest, "Select a local source IPv4 address")
+			return
+		}
+		t.SourceIP = source
+	}
 	if err := s.store.UpdateTunnel(r.Context(), t); err != nil {
 		s.storeError(w, err, "Туннель не найден")
 		return

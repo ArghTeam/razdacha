@@ -195,7 +195,8 @@ export const backup = {
 
 export const tunnels = {
   list: () => get('/api/tunnels'),
-  create: (name, raw) => post('/api/tunnels', { name, raw }),
+  sources: () => get('/api/tunnels/sources'),
+  create: (name, raw, sourceIP) => post('/api/tunnels', { name, raw, source_ip: sourceIP }),
   update: (id, patchBody) => patch(`/api/tunnels/${encodeURIComponent(id)}`, patchBody),
   remove: (id) => del(`/api/tunnels/${encodeURIComponent(id)}`),
   parse: (raw) => post('/api/tunnels/parse', { raw }),

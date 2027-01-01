@@ -43,6 +43,7 @@ func (s *Server) routes() http.Handler {
 	s.protect(mux, "GET /api/peers/{id}/reality-client-config", s.handleRealityClientConfig)
 	s.protect(mux, "POST /api/peers/{id}/reality/rotate", s.handleRotateReality)
 
+	s.protect(mux, "GET /api/tunnels/sources", s.handleTunnelSources)
 	s.protect(mux, "GET /api/tunnels", s.handleListTunnels)
 	s.protect(mux, "POST /api/tunnels", s.handleCreateTunnel)
 	s.protect(mux, "POST /api/tunnels/parse", s.handleParseTunnel)

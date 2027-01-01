@@ -153,6 +153,12 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 		a.Reality = live
 	}
 	if !recovery && (!n.initialized || !n.uncertain) {
+		if err := api.CheckTunnelSources(snap.Tunnels); err != nil {
+			return singbox.ApplyResult{}, fmt.Errorf("%w: %w", singbox.ErrGenerateFailed, err)
+		}
+		if err := g.awg.Preflight(ctx, snap.Tunnels); err != nil {
+			return singbox.ApplyResult{}, fmt.Errorf("%w: %w", singbox.ErrGenerateFailed, err)
+		}
 		if err := checkProxyPorts(ctx, g.base, snap); err != nil {
 			return singbox.ApplyResult{}, fmt.Errorf("%w: %w", singbox.ErrGenerateFailed, err)
 		}
@@ -207,6 +213,9 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 			return singbox.ApplyResult{}, fmt.Errorf("clients remain guarded: publish policy routing: %w", err)
 		}
 	}
+	if err := g.awg.Reconcile(ctx, snap.Tunnels); err != nil {
+		return singbox.ApplyResult{}, fmt.Errorf("clients remain guarded: %w", err)
+	}
 	res, err := prepared.Commit(ctx, needRestart)
 	if err != nil {
 		return res, fmt.Errorf("clients remain guarded: %w", err)
@@ -233,6 +242,9 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 	version := 5
 	if len(snap.Proxies) > 0 {
 		version = 6
+	}
+	if networkstate.RequiresNativeExits(snap) {
+		version = 7
 	}
 	if err := writeGeneration(n.path, networkGeneration{Version: version, Policy: snap, Lists: selected}); err != nil {
 		return res, fmt.Errorf("clients remain guarded: %w", err)

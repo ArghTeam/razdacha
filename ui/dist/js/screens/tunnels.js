@@ -354,7 +354,7 @@ function modalPoolDetails(id) {
   const t = tunnelById(id);
   if (!t) return;
   openModal(modalShell(`Pool · ${t.name}`, `
-    <div class="row-meta mono pool-catalog-url">${esc(tunnelEndpoint(t))}</div>
+    <div class="row-meta mono pool-catalog-url">${esc(tunnelEndpoint(t))}${t.source_ip ? ' · From ' + esc(t.source_ip) : ''}</div>
     <div class="field"><label for="pool-search">Search servers</label><input id="pool-search" type="search" placeholder="Server name or country" autocomplete="off"><span id="pool-search-count" class="hint" role="status"></span></div>
     <div class="pool-details" id="pool-details">
       <div class="parse-result idle">Loading servers…</div>
@@ -472,10 +472,12 @@ function tunnelRow(t) {
             ${pool ? poolServers(pool, off) : ''}
             ${pool ? poolExcludedBadge(pool) : ''}
             ${st.badge}
-            <span class="badge" title="HTTPS does not prove all protocols or clients">Transport: unknown</span>
+            ${t.type === 'amneziawg'
+              ? `<span class="badge" title="${esc(stamp(t.last_handshake))}">Last handshake ${t.last_handshake ? esc(since(t.last_handshake)) : 'unavailable'}</span>`
+              : '<span class="badge" title="HTTPS does not prove all protocols or clients">Transport: unknown</span>'}
             ${t.signals?.dns ? `<span class="badge">Runtime DNS: ${esc(t.signals.dns.state)}</span>` : ''}
           </div>
-          <div class="row-meta mono">${esc(tunnelEndpoint(t))}</div>
+          <div class="row-meta mono">${esc(tunnelEndpoint(t))}${t.source_ip ? ' · From ' + esc(t.source_ip) : ''}</div>
           ${pool ? poolCurrent(pool, off) : ''}
           <div class="row-meta">${used
             ? `${used} rule references`
@@ -512,7 +514,7 @@ export function view() {
    демон — один общий (ADR 0018), руками его не создают, и такой ввод получает
    отказ (#71). Предлагать то, что не сработает, — обещать несуществующее. */
 const IDLE_HINT = 'Paste vless://, ss://, trojan://, hysteria2://, socks5://, '
-  + 'WireGuard configuration or JSON outbound.';
+  + 'WireGuard or AmneziaWG .conf, or JSON outbound.';
 
 function modalTunnel(id) {
   const t = id ? tunnelById(id) : null;
@@ -521,8 +523,17 @@ function modalTunnel(id) {
       <label for="t-name">Name</label>
       <input type="text" id="t-name" value="${esc(t ? t.name : '')}" placeholder="Example exit" autocomplete="off">
     </div>
+    <div class="field">
+      <label for="t-source">Source IPv4</label>
+      <select id="t-source">
+        <option value="">Automatic</option>
+        ${t?.source_ip ? `<option value="${esc(t.source_ip)}" selected>${esc(t.source_ip)}</option>` : ''}
+      </select>
+      <span class="hint" id="t-source-note">Local address for outbound connections.</span>
+    </div>
     <div class="field" id="t-raw-field">
       <label for="t-raw">Connection URL or configuration</label>
+      <input id="t-conf" type="file" accept=".conf" aria-label="Import a .conf profile"${t ? ' disabled' : ''}>
       <textarea id="t-raw" spellcheck="false" placeholder="vless://…"${t ? ' disabled' : ''}></textarea>
       <div class="parse-result idle" id="t-parse">${esc(t ? 'Loading configuration…' : IDLE_HINT)}</div>
     </div>`,
@@ -531,6 +542,36 @@ function modalTunnel(id) {
   (m) => {
     const raw = m.querySelector('#t-raw');
     const currentSession = api.session.guard(), revision = currentModalRevision();
+    const source = m.querySelector('#t-source');
+    if (source && api.tunnels.sources) {
+      api.tunnels.sources().then(addresses => {
+        if (!currentSession() || !isCurrentModal(revision)) return;
+        for (const address of addresses) {
+          if (address !== t?.source_ip) source.add(new Option(address, address));
+        }
+        if (t?.source_ip && !addresses.includes(t.source_ip)) {
+          m.querySelector('#t-source-note').textContent = 'The saved source address is unavailable.';
+        }
+      }).catch(() => {
+        if (currentSession() && isCurrentModal(revision)) m.querySelector('#t-source-note').textContent = 'Could not load local addresses.';
+      });
+    }
+    const file = m.querySelector('#t-conf');
+    file?.addEventListener('change', async () => {
+      const picked = file.files[0];
+      if (!picked || raw.disabled) return;
+      file.value = '';
+      if (picked.size > 65536) { toast('Profile exceeds 64 KiB.', 'err'); return; }
+      const version = ++parseRevision;
+      try {
+        const profile = await picked.text();
+        if (!currentSession() || !isCurrentModal(revision) || version !== parseRevision) return;
+        raw.value = profile;
+        raw.dispatchEvent(new Event('input'));
+      } catch {
+        if (currentSession() && isCurrentModal(revision)) toast('Could not read profile.', 'err');
+      }
+    });
     let timer = null;
     onModalCleanup(() => {
       clearTimeout(timer);
@@ -546,7 +587,10 @@ function modalTunnel(id) {
         if (currentSession() && isCurrentModal(revision)) runParse(raw.value);
       }, 350);
     });
-    if (t) loadTunnelRaw(t, m);
+    if (t && tunnelPool(t)) {
+      m.querySelector('#t-raw-field').remove();
+      m.querySelector('#t-name').readOnly = true;
+    } else if (t) loadTunnelRaw(t, m);
     else m.querySelector('#t-name').focus();
   });
 }
@@ -577,12 +621,16 @@ async function loadTunnelRaw(t, m) {
       m.querySelector('#t-name').focus();
       return;
     }
+    const picker = m.querySelector('#t-conf');
+    if (picker) picker.disabled = false;
     raw.disabled = false;
     raw.value = got.raw || '';
     raw.focus();
     runParse(raw.value);
   } catch (err) {
     if (!currentSession() || !isCurrentModal(revision)) return;
+    const picker = m.querySelector('#t-conf');
+    if (picker) picker.disabled = false;
     raw.disabled = false;
     out.className = 'parse-result ' + (err.missing ? 'idle' : 'err');
     out.textContent = err.missing
@@ -660,7 +708,10 @@ async function saveTunnel(id) {
   try {
     let saved;
     try {
-      saved = id ? await api.tunnels.update(id, field ? { name, raw } : { name }) : await api.tunnels.create(name, raw);
+      const source = modal.querySelector('#t-source')?.value;
+      const patch = tunnelPool(tunnelById(id)) ? {} : field ? { name, raw } : { name };
+      if (source !== undefined && source !== (tunnelById(id)?.source_ip || '')) patch.source_ip = source;
+      saved = id ? await api.tunnels.update(id, patch) : await api.tunnels.create(name, raw, source || undefined);
     } catch (err) {
       operationError(ctx, err, 'Tunnel was not saved. Your draft is preserved.');
       return;
@@ -681,6 +732,7 @@ async function saveTunnel(id) {
 export const actions = {
   'add-tunnel': () => modalTunnel(null),
   'edit-tunnel': (id) => modalTunnel(id),
+  'pool-source': (id) => modalTunnel(id),
   'save-tunnel': (id) => saveTunnel(id || null),
 
   'add-warp': async (_id, button) => {
@@ -708,7 +760,7 @@ export const actions = {
     if (!tunnel) return;
     const toggle = { act: 'toggle-tunnel', id, label: tunnel.enabled === false ? 'Enable' : 'Disable', enabled: tunnel.enabled === false };
     openMenu(button, tunnelPool(tunnel)
-      ? [{ act: 'pool-details', id, label: 'Details' }, { act: 'check-tunnel', id, label: 'Check HTTPS' }, { act: 'refresh-pool', id, label: 'Refresh catalog' }, toggle]
+      ? [{ act: 'pool-details', id, label: 'Details' }, { act: 'pool-source', id, label: 'Source IPv4' }, { act: 'check-tunnel', id, label: 'Check HTTPS' }, { act: 'refresh-pool', id, label: 'Refresh catalog' }, toggle]
       : [
         { act: 'edit-tunnel', id, label: 'Edit' }, { act: 'check-tunnel', id, label: 'Check HTTPS' }, toggle,
         { act: 'delete-tunnel', id, label: 'Delete…', danger: true },

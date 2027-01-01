@@ -28,7 +28,7 @@ The dormant `make deb` target is not a supported packaging path.
 
 ## Stack and layout
 
-- Go: `go.mod` is authoritative (currently 1.23.1); `CGO_ENABLED=0`.
+- Go: `go.mod` is authoritative (currently 1.25.0); `CGO_ENABLED=0`.
 - SQLite: `modernc.org/sqlite`; networking: `google/nftables`, `netlink`, `wgctrl`.
 - Typed configuration: `sing-box/option`; sing-box runs as a separate service.
 - Panel: HTML, CSS and ES modules in `ui/dist`, embedded with `go:embed`.

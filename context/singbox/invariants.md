@@ -107,3 +107,7 @@ description: генерация option.Options из состояния БД, п�
 Private HTTP and SOCKS listeners require one authenticated user and the private gateway address. Proxy rules precede shared policy and remain isolated from REALITY translation. Resolve IPv4 through the selected exit, reject local targets and end each inbound with rejection. Only selected enabled WireGuard addresses and the gateway probe can route TCP. Committed generations containing proxies require version 6. Preflight new ports before guarding healthy clients.
 
 The pinned HTTP and SOCKS handlers log submitted passwords on authentication failure. When any managed proxy is enabled, generated sing-box logging is limited to fatal errors across the entire process. Disabling the last proxy and applying restores the configured level.
+
+## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
+
+The daemon owns userspace AmneziaWG devices, one IPv4 peer per exit. Stock sing-box uses authenticated loopback SOCKS5 for TCP and UDP under the existing tunnel tag. Reconcile under guard before committing the runtime. Check duplicate handoff ports and UDP binds before normal Apply. Bind ordinary WireGuard through a source-specific direct detour. Reject conflicting fixed WireGuard listen ports, raw binds and explicit bindings on chained WARP legs. AmneziaWG can combine a fixed port and source.

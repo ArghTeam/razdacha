@@ -131,3 +131,19 @@ func TestInvalidationRetryMustConfirmDirectoryDurabilityEvenWhenFilesAreGone(t *
 		t.Fatal("retry acknowledged absent authority without a directory durability barrier")
 	}
 }
+
+func TestNativeExitsRequireGenerationSeven(t *testing.T) {
+	path := filepath.Join(t.TempDir(), CommittedFile)
+	for _, tun := range []store.Tunnel{{SourceIP: "192.0.2.10"}, {Type: store.TunnelAmneziaWG}} {
+		gen := Generation{Kind: CommittedKind, Policy: store.Snapshot{Tunnels: []store.Tunnel{tun}}, Lists: map[string]lists.List{}}
+		for _, v := range []int{6, 7} {
+			gen.Version = v
+			if err := Write(path, gen); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := Read(path, CommittedKind); (err == nil) != (v == 7) {
+				t.Fatalf("generation %d: %v", v, err)
+			}
+		}
+	}
+}

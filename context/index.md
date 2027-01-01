@@ -25,3 +25,5 @@ DPI resistance or untested application compatibility is implied.
 [ADR 0036](../docs/decisions/0036-pending-reality-profile-delivery.md) separates saved
 REALITY profile delivery from activation: pending QR/URI/JSON can be imported before
 explicit Apply, with persistent pending notices and unchanged runtime admission.
+
+[ADR 0045](../docs/decisions/0045-native-amneziawg.md) covers native AmneziaWG exits in `internal/awg`, guarded publication and source IPv4 selection.

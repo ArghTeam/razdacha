@@ -4,10 +4,14 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"net/netip"
+
+	"github.com/sagernet/sing/common/json/badoption"
 
 	C "github.com/sagernet/sing-box/constant"
 	"github.com/sagernet/sing-box/option"
 
+	"github.com/ArghTeam/razdacha/internal/awg"
 	"github.com/ArghTeam/razdacha/internal/store"
 )
 
@@ -59,6 +63,16 @@ func buildTunnels(list []store.Tunnel, filter store.PoolFilter, log *slog.Logger
 			return nil, nil, nil, err
 		}
 		if typ == C.TypeWireGuard {
+			// The pinned WireGuard listener binds a wildcard. A direct detour
+			// puts the source selection on the UDP socket that dials the peer.
+			if t.SourceIP != "" {
+				ip, err := netip.ParseAddr(t.SourceIP)
+				if err != nil {
+					return nil, nil, nil, err
+				}
+				addr := badoption.Addr(ip)
+				outbounds = append(outbounds, option.Outbound{Type: C.TypeDirect, Tag: "source-" + t.ID, Options: &option.DirectOutboundOptions{DialerOptions: option.DialerOptions{Inet4BindAddress: &addr}}})
+			}
 			endpoints = append(endpoints, option.Endpoint{
 				Type: typ, Tag: TunnelTag(t.ID), Options: opts,
 			})
@@ -79,6 +93,9 @@ func buildTunnels(list []store.Tunnel, filter store.PoolFilter, log *slog.Logger
 // detour кладётся в тело конфига, потому что у sing-box он часть DialerOptions
 // самого outbound'а, а не действия маршрутизации.
 func chainEndpoint(via store.Tunnel, tag, detour string) (option.Endpoint, error) {
+	if via.SourceIP != "" {
+		return option.Endpoint{}, fmt.Errorf("a chained WARP exit cannot bind a local source address")
+	}
 	typ, body, err := tunnelOptions(via)
 	if err != nil {
 		return option.Endpoint{}, err
@@ -111,6 +128,14 @@ func chainEndpoint(via store.Tunnel, tag, detour string) (option.Endpoint, error
 // Поля type и tag выбрасываются: их выставляет генератор, а совпадение ключей при
 // слиянии объектов перебило бы наш тег чужим.
 func tunnelOptions(t store.Tunnel) (string, json.RawMessage, error) {
+	if t.Type == store.TunnelAmneziaWG {
+		if _, err := awg.Decode(t); err != nil {
+			return "", nil, err
+		}
+		port, password := awg.Handoff(t)
+		body, err := json.Marshal(map[string]any{"server": "127.0.0.1", "server_port": port, "version": "5", "username": "gateway", "password": password})
+		return C.TypeSOCKS, body, err
+	}
 	if len(t.Parsed) == 0 {
 		return "", nil, fmt.Errorf("туннель %q не разобран: пустой parsed", t.Name)
 	}
@@ -125,6 +150,21 @@ func tunnelOptions(t store.Tunnel) (string, json.RawMessage, error) {
 	}
 	delete(fields, "type")
 	delete(fields, "tag")
+	if t.SourceIP != "" {
+		for _, conflict := range []string{"detour", "bind_interface", "inet6_bind_address", "inet4_bind_address"} {
+			if _, ok := fields[conflict]; ok {
+				return "", nil, fmt.Errorf("source IPv4 conflicts with %s", conflict)
+			}
+		}
+		if typ == C.TypeWireGuard {
+			if _, ok := fields["listen_port"]; ok {
+				return "", nil, fmt.Errorf("WireGuard fixed ListenPort conflicts with source IPv4 in this runtime")
+			}
+			fields["detour"], _ = json.Marshal("source-" + t.ID)
+		} else {
+			fields["inet4_bind_address"], _ = json.Marshal(t.SourceIP)
+		}
+	}
 
 	body, err := json.Marshal(fields)
 	if err != nil {
