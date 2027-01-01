@@ -439,7 +439,7 @@ func dnsRuleFor(r store.Rule, tags, sources []string, denied bool) (option.DNSRu
 	switch {
 	case denied, r.Action == store.ActionBlock:
 		return reject(raw), true
-	case r.Action == store.ActionTunnel && !r.ResolveRealIP:
+	case r.Action == store.ActionTunnel && !r.ResolveRealIP, r.Action == store.ActionDirect && r.DirectFakeIP:
 		ttl := uint32(fakeIPTTL)
 		return option.DNSRule{
 			Type: C.RuleTypeDefault,

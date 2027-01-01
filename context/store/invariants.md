@@ -69,3 +69,7 @@ Migration 14 stores authenticated proxies in the private SQLite snapshot. Alloca
 ## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
 
 Migration 15 adds tunnels.source_ip with an empty default for automatic selection. AmneziaWG uses its own type and wg_conf source. Committed policy containing either an explicit binding or AmneziaWG requires generation 7 so older readers cannot silently discard the binding.
+
+## Direct DNS ([ADR 0046](../../docs/decisions/0046-direct-fakeip.md))
+
+Migration 16 defaults rules.direct_fake_ip to false. Accept true only for Direct without resolve_real_ip. Persist this option through snapshots and require generation 8 for recovery when enabled.

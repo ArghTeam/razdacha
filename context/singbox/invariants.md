@@ -111,3 +111,7 @@ The pinned HTTP and SOCKS handlers log submitted passwords on authentication fai
 ## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
 
 The daemon owns userspace AmneziaWG devices, one IPv4 peer per exit. Stock sing-box uses authenticated loopback SOCKS5 for TCP and UDP under the existing tunnel tag. Reconcile under guard before committing the runtime. Check duplicate handoff ports and UDP binds before normal Apply. Bind ordinary WireGuard through a source-specific direct detour. Reject conflicting fixed WireGuard listen ports, raw binds and explicit bindings on chained WARP legs. AmneziaWG can combine a fixed port and source.
+
+## Direct DNS ([ADR 0046](../../docs/decisions/0046-direct-fakeip.md))
+
+Direct rules normally omit DNS actions. Explicit direct_fake_ip reuses only domain projections with the same client scope and rejection precedence. Keep direct-out and omit DNS for empty projections.

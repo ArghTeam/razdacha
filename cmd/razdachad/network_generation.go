@@ -246,6 +246,9 @@ func (g *applyGate) publishChecked(ctx context.Context, snap store.Snapshot, rec
 	if networkstate.RequiresNativeExits(snap) {
 		version = 7
 	}
+	if networkstate.RequiresDirectFakeIP(snap) {
+		version = 8
+	}
 	if err := writeGeneration(n.path, networkGeneration{Version: version, Policy: snap, Lists: selected}); err != nil {
 		return res, fmt.Errorf("clients remain guarded: %w", err)
 	}

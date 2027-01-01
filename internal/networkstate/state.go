@@ -42,6 +42,16 @@ func RequiresNativeExits(policy store.Snapshot) bool {
 	return false
 }
 
+// RequiresDirectFakeIP protects the explicit DNS choice across recovery.
+func RequiresDirectFakeIP(policy store.Snapshot) bool {
+	for _, r := range policy.Rules {
+		if r.DirectFakeIP {
+			return true
+		}
+	}
+	return false
+}
+
 func Read(path, kind string) (Generation, error) {
 	fd, err := unix.Open(path, unix.O_RDONLY|unix.O_NOFOLLOW|unix.O_CLOEXEC, 0)
 	if err != nil {
@@ -69,8 +79,11 @@ func Read(path, kind string) (Generation, error) {
 	if err := json.Unmarshal(data, &gen); err != nil {
 		return gen, fmt.Errorf("decode committed network generation: %w", err)
 	}
-	if gen.Version < 1 || gen.Version > 7 || gen.Kind != kind || gen.Lists == nil {
+	if gen.Version < 1 || gen.Version > 8 || gen.Kind != kind || gen.Lists == nil {
 		return gen, errors.New("invalid committed network generation")
+	}
+	if gen.Version < 8 && RequiresDirectFakeIP(gen.Policy) {
+		return gen, errors.New("direct FakeIP requires generation version 8")
 	}
 	if gen.Version < 7 && RequiresNativeExits(gen.Policy) {
 		return gen, errors.New("AmneziaWG and explicit source bindings require generation version 7")

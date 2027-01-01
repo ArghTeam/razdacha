@@ -11,7 +11,7 @@ import (
 
 func TestPublicAuthenticationRequiresVersionFive(t *testing.T) {
 	for _, kind := range []string{CommittedKind, BootstrapKind} {
-		for _, version := range []int{1, 2, 3, 4, 5, 6, 7, 8} {
+		for _, version := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9} {
 			t.Run(fmt.Sprintf("%s-v%d", kind, version), func(t *testing.T) {
 				path := filepath.Join(t.TempDir(), "generation.json")
 				for _, policy := range []store.Snapshot{
@@ -25,7 +25,7 @@ func TestPublicAuthenticationRequiresVersionFive(t *testing.T) {
 						t.Fatal(err)
 					}
 					_, err := Read(path, kind)
-					if (err == nil) != (version >= 5 && version <= 7) {
+					if (err == nil) != (version >= 5 && version <= 8) {
 						t.Fatalf("transport authority v%d admitted=%v", version, err == nil)
 					}
 				}

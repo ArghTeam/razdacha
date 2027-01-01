@@ -9,7 +9,7 @@ import (
 )
 
 const ruleColumns = `id, name, action, tunnel_id, via_tunnel_id, priority, enabled,
-	community_lists, domains, subnets, remote_lists, peer_scope, peer_ids, resolve_real_ip`
+	community_lists, domains, subnets, remote_lists, peer_scope, peer_ids, resolve_real_ip, direct_fake_ip`
 
 // CreateRule добавляет правило в конец списка: приоритет назначает слой хранения,
 // иначе уникальный индекс rules_priority ловил бы пользовательский ввод.
@@ -39,7 +39,7 @@ func (s *Store) CreateRule(ctx context.Context, r Rule) (Rule, error) {
 			return err
 		}
 		_, err = tx.ExecContext(ctx,
-			`INSERT INTO rules (`+ruleColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+			`INSERT INTO rules (`+ruleColumns+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
 			append([]any{r.ID}, args...)...)
 		if err != nil {
 			return wrapRuleWriteErr(err, r, "добавление")
@@ -111,7 +111,7 @@ func (s *Store) UpdateRule(ctx context.Context, r Rule) error {
 		// Приоритет из аргументов выкидываем — колонка не обновляется.
 		set := `name = ?, action = ?, tunnel_id = ?, via_tunnel_id = ?, enabled = ?,
 		community_lists = ?, domains = ?, subnets = ?, remote_lists = ?, peer_scope = ?,
-		peer_ids = ?, resolve_real_ip = ?`
+		peer_ids = ?, resolve_real_ip = ?, direct_fake_ip = ?`
 		values := make([]any, 0, len(args))
 		values = append(values, args[:4]...) // name, action, tunnel_id, via_tunnel_id
 		values = append(values, args[5:]...) // всё после priority
@@ -242,7 +242,7 @@ func ruleArgs(r Rule) ([]any, error) {
 	return []any{
 		r.Name, string(r.Action), tunnelID, viaTunnelID, r.Priority, r.Enabled,
 		encoded[0], encoded[1], encoded[2], encoded[3],
-		string(r.PeerScope), encoded[4], r.ResolveRealIP,
+		string(r.PeerScope), encoded[4], r.ResolveRealIP, r.DirectFakeIP,
 	}, nil
 }
 
@@ -254,7 +254,7 @@ func scanRule(sc scanner) (Rule, error) {
 		lists, domains, subnets, remote, peerIDs string
 	)
 	err := sc.Scan(&r.ID, &r.Name, &action, &tunnelID, &viaTunnelID, &r.Priority, &r.Enabled,
-		&lists, &domains, &subnets, &remote, &scope, &peerIDs, &r.ResolveRealIP)
+		&lists, &domains, &subnets, &remote, &scope, &peerIDs, &r.ResolveRealIP, &r.DirectFakeIP)
 	if err != nil {
 		return Rule{}, err
 	}

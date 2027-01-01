@@ -555,3 +555,27 @@ func TestAllocateAddressSkipsTaken(t *testing.T) {
 		t.Error("в исчерпанном пуле выдался адрес")
 	}
 }
+
+func TestDirectFakeIPOptIn(t *testing.T) {
+	ts := newTestServer(t)
+	c := ts.login(t)
+	res := ts.auth(t, c, http.MethodPost, "/api/rules", `{"name":"Direct domains","action":"direct","domains":["example.com"],"direct_fake_ip":true}`)
+	requireCode(t, res, http.StatusCreated)
+	var r store.Rule
+	decodeJSONBody(t, res, &r)
+	path := "/api/rules/" + r.ID
+	for _, bad := range []string{`{"action":"block"}`, `{"resolve_real_ip":true}`} {
+		requireCode(t, ts.auth(t, c, http.MethodPatch, path, bad), http.StatusBadRequest)
+	}
+	for _, tc := range []struct {
+		body string
+		want bool
+	}{{`{"name":"Renamed"}`, true}, {`{"direct_fake_ip":false}`, false}} {
+		requireCode(t, ts.auth(t, c, http.MethodPatch, path, tc.body), http.StatusOK)
+		var list []store.Rule
+		decodeJSONBody(t, ts.auth(t, c, http.MethodGet, "/api/rules", ""), &list)
+		if len(list) != 1 || list[0].DirectFakeIP != tc.want || list[0].Action != store.ActionDirect {
+			t.Fatal("incorrect persisted DNS choice")
+		}
+	}
+}

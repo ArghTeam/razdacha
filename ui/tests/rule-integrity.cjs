@@ -52,6 +52,25 @@ async function run(name, test) {
 (async()=>{
  server=http.createServer(async(req,res)=>{try{const url=new URL(req.url,'http://localhost'); if(url.pathname==='/'){res.setHeader('Content-Type','text/html');res.end(fixture);return;} const file=path.resolve(root,'.'+url.pathname);if(!file.startsWith(root+path.sep)){res.writeHead(404).end();return;}res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/plain');res.end(await fs.readFile(file));}catch{res.writeHead(404).end();}});
  await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve)); browser=await chromium.launch({headless:true});
+ for (const width of [390, 1440]) await run('Direct FakeIP editor ' + width, async({page,setup,edit,save,records}) => {
+   await page.setViewportSize({width,height:860});
+   await setup({rules:[rule({action:'direct',tunnel_id:'',direct_fake_ip:true})]});
+   await edit();
+   const toggle=page.locator('#r-direct-fake-ip');
+   assert(await toggle.isChecked());
+   await page.locator('input[name="action"][value="block"]').check();
+   assert(await toggle.isHidden());
+   await save(); await page.evaluate(()=>window.actionPending);
+   assert.equal(records[0].body.direct_fake_ip,false);
+   await setup({rules:[rule({action:'direct',tunnel_id:''})]});
+   await edit(); assert(!(await toggle.isChecked())); await toggle.check();
+   await save(); await page.evaluate(()=>window.actionPending);
+   assert.equal(records[1].body.direct_fake_ip,true);
+   assert.equal(records[1].body.tunnel_id,'');
+   await setup({rules:[rule({action:'direct',tunnel_id:'',direct_fake_ip:true})]});
+   await edit(); await toggle.scrollIntoViewIfNeeded();
+   assert(await page.evaluate(()=>document.documentElement.scrollWidth <= innerWidth));
+ });
  for(const catalog of [[],[{key:'available',title:'Available source'}]]) await run(`catalog ${catalog.length ? 'partial':'missing'} rename preserves all IDs`,async({page,setup,edit,save,records})=>{
    await setup({communityLists:catalog});await edit();assert.equal(await page.locator('input[name="list"]:checked').count(),2);
    await page.locator('#r-name').fill('Renamed');await save();await page.waitForFunction(()=>h.shell.state.dirty);

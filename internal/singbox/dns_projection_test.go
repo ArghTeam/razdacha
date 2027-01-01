@@ -95,3 +95,28 @@ func TestDNSProjectionNativeSourcesAreLocal(t *testing.T) {
 		t.Fatal("missing native source silently accepted")
 	}
 }
+
+func TestOptInDirectFakeIP(t *testing.T) {
+	r := store.Rule{ID: "scope", Action: store.ActionDirect, Domains: []string{"example.org"}, Subnets: []string{"203.0.113.0/24"}}
+	built := buildRuleSets(r, store.DefaultSettings(), nil)
+	src := []string{"10.8.0.2/32"}
+	if _, ok := dnsRuleFor(r, built.DNSTags, src, false); ok {
+		t.Fatal("default Direct DNS changed")
+	}
+	r.DirectFakeIP = true
+	d, ok := dnsRuleFor(r, built.DNSTags, src, false)
+	if !ok || d.DefaultOptions.RouteOptions.Server != TagDNSFakeIP || len(d.DefaultOptions.RuleSet) != 1 || d.DefaultOptions.RuleSet[0] != "rule-scope-dns" || d.DefaultOptions.SourceIPCIDR[0] != src[0] {
+		t.Fatal("incorrect scoped DNS", d)
+	}
+	rt := routeRule(r, built.RouteTags, src, "", false)
+	if rt.DefaultOptions.RouteOptions.Outbound != TagDirect || rt.DefaultOptions.RuleSet[0] != "rule-scope" {
+		t.Fatal("incorrect direct exit")
+	}
+	if _, ok := dnsRuleFor(r, nil, src, false); ok {
+		t.Fatal("empty projection matched")
+	}
+	rejected, ok := dnsRuleFor(r, built.DNSTags, src, true)
+	if !ok || rejected.DefaultOptions.Action != C.RuleActionTypeReject {
+		t.Fatal("disabled clients must retain rejection")
+	}
+}
