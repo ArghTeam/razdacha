@@ -90,7 +90,7 @@ func TestGeneratedDNSRuntime(t *testing.T) {
 	t.Cleanup(func() { _ = server.Shutdown() })
 	for _, source := range []string{"manual", "plain", "native-json", "native-srs"} {
 		for _, shape := range []string{"cidr", "domain", "mixed", "empty", "missing"} {
-			for _, mode := range []string{"block", "block-real", "unavailable", "unavailable-real", "fakeip", "real", "direct"} {
+			for _, mode := range []string{"block", "block-real", "unavailable", "unavailable-real", "fakeip", "real", "direct", "direct-fakeip"} {
 				t.Run(source+"/"+shape+"/"+mode, func(t *testing.T) {
 					if (source == "native-json" || source == "native-srs") && (shape == "empty" || shape == "missing") {
 						t.Skip("native empty/missing content is rejected before publication")
@@ -153,8 +153,9 @@ func TestGeneratedDNSRuntime(t *testing.T) {
 					switch mode {
 					case "block-real":
 						policy.ResolveRealIP = true
-					case "direct":
+					case "direct", "direct-fakeip":
 						policy.Action = store.ActionDirect
+						policy.DirectFakeIP = mode == "direct-fakeip"
 					case "unavailable", "unavailable-real", "fakeip", "real":
 						policy.Action = store.ActionTunnel
 						policy.TunnelID = tunnel.ID
@@ -211,7 +212,7 @@ func TestGeneratedDNSRuntime(t *testing.T) {
 							}
 							got := answer.Answer[0].(*dns.A).A.String()
 							want := "203.0.113.8"
-							if selected && mode == "fakeip" {
+							if selected && (mode == "fakeip" || mode == "direct-fakeip") {
 								want = "198.18.0.1"
 							}
 							if got != want {
