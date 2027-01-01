@@ -533,7 +533,8 @@ function modalTunnel(id) {
     </div>
     <div class="field" id="t-raw-field">
       <label for="t-raw">Connection URL or configuration</label>
-      <input id="t-conf" type="file" accept=".conf" aria-label="Import a .conf profile"${t ? ' disabled' : ''}>
+      <button type="button" class="btn" id="t-import"${t ? ' disabled' : ''}>Import .conf</button>
+      <input id="t-conf" type="file" accept=".conf" hidden>
       <textarea id="t-raw" spellcheck="false" placeholder="vless://…"${t ? ' disabled' : ''}></textarea>
       <div class="parse-result idle" id="t-parse">${esc(t ? 'Loading configuration…' : IDLE_HINT)}</div>
     </div>`,
@@ -557,11 +558,13 @@ function modalTunnel(id) {
       });
     }
     const file = m.querySelector('#t-conf');
+    m.querySelector('#t-import')?.addEventListener('click', () => file.click());
     file?.addEventListener('change', async () => {
       const picked = file.files[0];
       if (!picked || raw.disabled) return;
       file.value = '';
       if (picked.size > 65536) { toast('Profile exceeds 64 KiB.', 'err'); return; }
+      clearTimeout(timer);
       const version = ++parseRevision;
       try {
         const profile = await picked.text();
@@ -621,7 +624,7 @@ async function loadTunnelRaw(t, m) {
       m.querySelector('#t-name').focus();
       return;
     }
-    const picker = m.querySelector('#t-conf');
+    const picker = m.querySelector('#t-import');
     if (picker) picker.disabled = false;
     raw.disabled = false;
     raw.value = got.raw || '';
@@ -629,7 +632,7 @@ async function loadTunnelRaw(t, m) {
     runParse(raw.value);
   } catch (err) {
     if (!currentSession() || !isCurrentModal(revision)) return;
-    const picker = m.querySelector('#t-conf');
+    const picker = m.querySelector('#t-import');
     if (picker) picker.disabled = false;
     raw.disabled = false;
     out.className = 'parse-result ' + (err.missing ? 'idle' : 'err');

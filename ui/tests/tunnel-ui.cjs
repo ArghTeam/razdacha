@@ -22,9 +22,12 @@ async function parsed(page) { await page.locator('#t-parse.ok').waitFor(); }
       await t.page.selectOption('#t-source', '192.0.2.2');
       await parsed(t.page);
       const profile = '[Interface]\nS1 = 24';
-      await t.page.setInputFiles('#t-conf', { name: 'test.conf', mimeType: 'text/plain', buffer: Buffer.from(profile) });
+      const preview = t.page.waitForResponse(response => response.url().endsWith('/api/tunnels/parse') && response.request().postDataJSON().raw === profile);
+      const chooser = t.page.waitForEvent('filechooser');
+      await t.page.click('#t-import');
+      await (await chooser).setFiles({ name: 'test.conf', mimeType: 'text/plain', buffer: Buffer.from(profile) });
       await t.page.waitForFunction(value => document.querySelector('#t-raw').value === value, profile);
-      await t.page.waitForTimeout(400);
+      await preview;
       await parsed(t.page);
       await capture(t.page, `amneziawg-source-${width}`);
       await act(t, 'save-tunnel');
