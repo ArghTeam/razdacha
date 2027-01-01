@@ -86,7 +86,8 @@ type Config struct {
 	// Applier применяет конфиг sing-box по `POST /api/apply`. Пустой означает
 	// настоящий [singbox.NewApplier] — запись в /etc/sing-box/config.json,
 	// `sing-box check` и `systemctl reload`; тесты подставляют свой.
-	Applier Applier
+	Applier      Applier
+	AWGHandshake func(store.Tunnel) *time.Time
 
 	// PlainLists отдаёт содержимое внешних списков, которые sing-box не читает
 	// сам (не .srs и не .json). Уходит и в применение, и в диагностику: сверять
@@ -126,6 +127,7 @@ type Config struct {
 
 // Server — HTTP-сервер панели.
 type Server struct {
+	awgHandshake     func(store.Tunnel) *time.Time
 	routeExplainer   RouteExplainer
 	explainSlot      chan struct{}
 	exitEvidenceSlot chan struct{}
@@ -218,6 +220,7 @@ func New(ctx context.Context, cfg Config) (*Server, error) {
 		diag:             cfg.Diag,
 		ui:               cfg.UI,
 		applier:          cfg.Applier,
+		awgHandshake:     cfg.AWGHandshake,
 		routeExplainer:   cfg.RouteExplainer,
 		explainSlot:      make(chan struct{}, 1),
 		exitEvidenceSlot: make(chan struct{}, 1),

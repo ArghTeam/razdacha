@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 	"strings"
 	"time"
 
@@ -156,6 +157,17 @@ func buildPool(t store.Tunnel, filter store.PoolFilter, log *slog.Logger) ([]opt
 			continue
 		}
 		ob := *res.Outbound
+		if t.SourceIP != "" {
+			ip, err := netip.ParseAddr(t.SourceIP)
+			wrapper, ok := ob.Options.(option.DialerOptionsWrapper)
+			if err != nil || !ok {
+				continue
+			}
+			opt := wrapper.TakeDialerOptions()
+			addr := badoption.Addr(ip)
+			opt.Inet4BindAddress = &addr
+			wrapper.ReplaceDialerOptions(opt)
+		}
 		if forceCertVerify(&ob) {
 			insecure++
 		}

@@ -43,6 +43,7 @@ async function fixture(browser, options = {}) {
     if (key === 'GET /api/settings') return json(route,{client_mtu:1280,wg_pool:'192.0.2.0/24',wg_server_address:'192.0.2.1'});
     if (key === 'GET /api/version') return json(route,{version:'dev'});
     if (key === 'GET /api/apply/status') return json(route,{dirty:false});
+    if (key === 'GET /api/tunnels/sources') return json(route, ['192.0.2.1', '192.0.2.2']);
     if (key === 'GET /api/tunnels') return json(route, tunnels);
     if (url.pathname.endsWith('/raw')) return json(route, { editable: true, raw: syntheticRaw });
     if (key === 'POST /api/tunnels/parse') return json(route, { type: 'socks', host: 'proxy.example.invalid', port: 1080 });

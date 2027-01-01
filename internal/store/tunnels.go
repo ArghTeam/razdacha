@@ -19,7 +19,7 @@ type querier interface {
 }
 
 const tunnelColumns = `id, name, type, source, raw, parsed, enabled, created_at,
-	pool, pool_updated_at, builtin, country`
+	pool, pool_updated_at, builtin, country, source_ip`
 
 // CreateTunnel добавляет туннель. Пустые ID и CreatedAt заполняются здесь.
 func (s *Store) CreateTunnel(ctx context.Context, t Tunnel) (Tunnel, error) {
@@ -50,13 +50,13 @@ func (s *Store) CreateTunnel(ctx context.Context, t Tunnel) (Tunnel, error) {
 // insertTunnelSQL и tunnelArgs — одна вставка для [Store.CreateTunnel] и
 // [Store.EnsureBuiltinPool]: второй нужна та же запись, но внутри транзакции.
 const insertTunnelSQL = `INSERT INTO tunnels (` + tunnelColumns +
-	`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+	`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 
 func tunnelArgs(t Tunnel, pool string) []any {
 	return []any{
 		t.ID, t.Name, string(t.Type), string(t.Source), t.Raw, string(t.Parsed),
 		t.Enabled, t.CreatedAt.Unix(), pool, unixOrZero(t.PoolUpdatedAt), t.Builtin,
-		t.Country,
+		t.Country, t.SourceIP,
 	}
 }
 
@@ -119,10 +119,10 @@ func (s *Store) UpdateTunnel(ctx context.Context, t Tunnel) error {
 
 	res, err := s.db.ExecContext(ctx,
 		`UPDATE tunnels SET name = ?, type = ?, source = ?, raw = ?, parsed = ?, enabled = ?,
-		 pool = ?, pool_updated_at = ?
+		 pool = ?, pool_updated_at = ?, source_ip = ?
 		 WHERE id = ?`,
 		t.Name, string(t.Type), string(t.Source), t.Raw, string(t.Parsed), t.Enabled,
-		pool, unixOrZero(t.PoolUpdatedAt), t.ID)
+		pool, unixOrZero(t.PoolUpdatedAt), t.SourceIP, t.ID)
 	if err != nil {
 		if isUniqueViolation(err) {
 			return fmt.Errorf("%w: туннель с именем %q уже есть", ErrInvalid, t.Name)
@@ -454,7 +454,7 @@ func scanTunnel(sc scanner) (Tunnel, error) {
 		poolUpdate int64
 	)
 	if err := sc.Scan(&t.ID, &t.Name, &typ, &src, &t.Raw, &parsed, &t.Enabled, &createdAt,
-		&pool, &poolUpdate, &t.Builtin, &t.Country); err != nil {
+		&pool, &poolUpdate, &t.Builtin, &t.Country, &t.SourceIP); err != nil {
 		return Tunnel{}, err
 	}
 	t.Type = TunnelType(typ)

@@ -39,7 +39,8 @@ async function fixture(browser,options={}) {
    if(holds.has(key)){if(!held.has(key))held.set(key,[]);held.get(key).push(route);return;}
    if(overrides.has(key)){const value=overrides.get(key);return json(route,value.body,value.status);}
    if(key==='GET /api/rules')return json(route,rules);
-   if(key==='GET /api/tunnels')return json(route,tunnels);
+   if (key === 'GET /api/tunnels/sources') return json(route, ['192.0.2.1', '192.0.2.2']);
+    if(key==='GET /api/tunnels')return json(route,tunnels);
    if(key==='GET /api/peers')return json(route,peers);
    if(key==='GET /api/session')return json(route,{authenticated:true});
    if(key==='POST /api/login'||key==='POST /api/logout')return json(route,{});

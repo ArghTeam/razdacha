@@ -122,6 +122,7 @@ func run(ctx context.Context, listen, dbPath string, setPassword bool) error {
 		return err
 	}
 
+	defer apply.awg.Close()
 	go syncWGPeers(ctx, st, wg, apply)
 	go watchRuntimeRestarts(ctx, apply)
 
@@ -148,6 +149,7 @@ func run(ctx context.Context, listen, dbPath string, setPassword bool) error {
 		// применяет обе половины — конфиг sing-box и таблицу (issue #119).
 
 		Applier:        apply,
+		AWGHandshake:   apply.awg.Handshake,
 		RouteExplainer: apply,
 		// Содержимое plain-списков — тем же приёмом: генератор берёт домены и
 		// подсети из кэша планировщика, иначе они никуда не попадают

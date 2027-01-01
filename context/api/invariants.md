@@ -229,3 +229,7 @@ checks that the original job identity remains retained beyond ten seconds.
 ## Browser proxies (#370)
 
 Authenticated /api/proxies CRUD stages private settings. Passwords are returned only by the explicit no-store credentials endpoint. Open flow observations group HTTP and SOCKS inbound tags. Only a matching applied listener, selected client addresses and exit can run the fixed HTTPS check under the publication gate. Errors never echo upstream bodies or proxy credentials.
+
+## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
+
+Authenticated GET `/api/tunnels/sources` lists assigned, up, non-loopback unicast IPv4 addresses outside wg0. Validate explicit selections on save and before normal publication. The list returns the real peer endpoint and last handshake only for a matching running profile. DNS and HTTPS observations stay independent.

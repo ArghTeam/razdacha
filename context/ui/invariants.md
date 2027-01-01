@@ -381,3 +381,7 @@ existing session/interaction guards. ADR 0031 defines backend scope and freshnes
 ## Browser proxies (#370)
 
 Proxies uses the shared inventory rows and overflow menu. Keep the exit check result visible in the row after the menu closes. Proxies uses the global Apply bar after Save. Show saved settings, pending or disabled state and open-flow observations separately. Only an explicit Copy URL action requests credentials. Passwords stay out of list and edit responses. The exit probe reports gateway observations. See [browser proxies](../../docs/browser-proxies.md).
+
+## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
+
+Import a .conf file or paste the profile in the tunnel editor. Show AmneziaWG, remote peer, selected source and observed handshake separately. Automatic source selection clears the binding. Pool source edits omit raw configuration.

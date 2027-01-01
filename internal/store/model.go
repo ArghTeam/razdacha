@@ -3,6 +3,7 @@ package store
 import (
 	"encoding/json"
 	"fmt"
+	"net/netip"
 	"slices"
 	"time"
 
@@ -14,6 +15,7 @@ type TunnelType string
 
 // Поддерживаемые протоколы туннелей.
 const (
+	TunnelAmneziaWG   TunnelType = "amneziawg"
 	TunnelWireGuard   TunnelType = "wireguard"
 	TunnelVLESS       TunnelType = "vless"
 	TunnelShadowsocks TunnelType = "shadowsocks"
@@ -96,6 +98,7 @@ type PoolServer struct {
 // правила. За тегом стоит outbound, endpoint либо группа urltest — последнее у
 // туннеля-пула (ADR 0010).
 type Tunnel struct {
+	SourceIP  string          `json:"source_ip,omitempty"`
 	ID        string          `json:"id"`
 	Name      string          `json:"name"`
 	Type      TunnelType      `json:"type"`
@@ -179,11 +182,20 @@ type Snapshot struct {
 
 // validate проверяет туннель до записи в БД.
 func (t *Tunnel) validate() error {
+	if t.SourceIP != "" {
+		ip, err := netip.ParseAddr(t.SourceIP)
+		if err != nil || !ip.Is4() || !ip.IsGlobalUnicast() {
+			return fmt.Errorf("%w: invalid source IPv4", ErrInvalid)
+		}
+	}
+	if t.Type == TunnelAmneziaWG && t.Source != SourceWGConf {
+		return fmt.Errorf("%w: expected AmneziaWG configuration", ErrInvalid)
+	}
 	if t.Name == "" {
 		return fmt.Errorf("%w: у туннеля пустое имя", ErrInvalid)
 	}
 	switch t.Type {
-	case TunnelWireGuard, TunnelVLESS, TunnelShadowsocks, TunnelTrojan,
+	case TunnelAmneziaWG, TunnelWireGuard, TunnelVLESS, TunnelShadowsocks, TunnelTrojan,
 		TunnelHysteria2, TunnelSOCKS, TunnelRaw:
 	default:
 		return fmt.Errorf("%w: неизвестный тип туннеля %q", ErrInvalid, t.Type)
@@ -197,7 +209,7 @@ func (t *Tunnel) validate() error {
 		// raw означает «протокол не распознан», а участники группы разбираются
 		// каждый по своей ссылке.
 		switch t.Type {
-		case TunnelWireGuard, TunnelRaw, "":
+		case TunnelAmneziaWG, TunnelWireGuard, TunnelRaw, "":
 			return fmt.Errorf("%w: туннель-пул %q не бывает типа %q — "+
 				"участники группы собираются из ссылок каталога",
 				ErrInvalid, t.Name, t.Type)

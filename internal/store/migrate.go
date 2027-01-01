@@ -202,6 +202,7 @@ CREATE TABLE reality_credentials (peer_id TEXT PRIMARY KEY REFERENCES peers(id) 
  id TEXT PRIMARY KEY, name TEXT NOT NULL, protocol TEXT NOT NULL, port INTEGER UNIQUE NOT NULL,
  username TEXT NOT NULL, password TEXT NOT NULL, tunnel_id TEXT NOT NULL REFERENCES tunnels(id) ON DELETE RESTRICT,
  peer_ids TEXT NOT NULL, enabled INTEGER NOT NULL);`},
+	{version: 15, stmts: `ALTER TABLE tunnels ADD COLUMN source_ip TEXT NOT NULL DEFAULT '';`},
 }
 
 // schemaVersion — версия схемы, которую ожидает этот код.

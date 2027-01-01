@@ -108,6 +108,9 @@ func parseWireGuardConf(text string) (ParseResult, error) {
 		return ParseResult{}, fmt.Errorf("%w: в конфиге нет секции [Peer]", ErrParse)
 	}
 
+	if result, ok, err := parseAWG(opts, sections); ok {
+		return result, err
+	}
 	endpoint := &option.Endpoint{Type: "wireguard", Options: opts}
 	parsed, err := marshalEndpoint(endpoint)
 	if err != nil {

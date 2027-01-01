@@ -80,6 +80,9 @@ func parseJSON(s string) (ParseResult, error) {
 	if err := json.Unmarshal([]byte(s), &probe); err != nil {
 		return ParseResult{}, fmt.Errorf("%w: JSON не разбирается: %w", ErrParse, err)
 	}
+	if strings.EqualFold(probe.Type, "amneziawg") {
+		return ParseResult{}, fmt.Errorf("%w: import an AmneziaWG .conf profile", ErrParse)
+	}
 	if probe.Type == "" {
 		return ParseResult{}, fmt.Errorf("%w: в JSON нет поля \"type\"", ErrParse)
 	}

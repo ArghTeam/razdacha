@@ -62,3 +62,5 @@
 - [0043: Client connection evidence](0043-client-connection-evidence.md) — selected-client ingress and independent applied-exit HTTPS observations.
 
 - [0044: Managed runtime recovery](0044-managed-runtime-recovery.md) — checked committed recovery after independently guarded runtime startup.
+
+- [0045: Userspace AmneziaWG exits](0045-native-amneziawg.md) — native userspace device and source IPv4 selection.

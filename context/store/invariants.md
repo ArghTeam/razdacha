@@ -65,3 +65,7 @@ description: "SQLite: схема четырёх сущностей, миграц
 ## Browser proxies (#370)
 
 Migration 14 stores authenticated proxies in the private SQLite snapshot. Allocate unique ports in the write transaction and restrict tunnel deletion. Empty credentials generate values on create and preserve existing values on edit. Selected client IDs are never interpreted as an all-client scope. Removed IDs cannot grant access to new peers.
+
+## AmneziaWG and source selection ([ADR 0045](../../docs/decisions/0045-native-amneziawg.md))
+
+Migration 15 adds tunnels.source_ip with an empty default for automatic selection. AmneziaWG uses its own type and wg_conf source. Committed policy containing either an explicit binding or AmneziaWG requires generation 7 so older readers cannot silently discard the binding.
